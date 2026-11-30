@@ -489,7 +489,7 @@ details summary{cursor:pointer;font-size:.85rem;color:var(--muted)}
       <button class="btn" id="c-aiq" hidden></button>
     </div>
     <div class="panel">
-      <h3>カード一覧</h3>
+      <div class="spread"><h3>カード一覧</h3><button class="btn" data-pdf>PDFにする</button></div>
       <div class="searchrow"><input type="search" id="cl-q" placeholder="一覧を検索（題名・本文・判例名・タグ）" aria-label="カード一覧を検索" enterkeyhint="search"><select id="cl-s" aria-label="科目で絞り込み"></select></div>
       <div class="filters" id="cl-t" aria-label="種類で絞り込み"></div>
       <div class="filters" id="cl-f"></div>
@@ -1898,6 +1898,96 @@ function renderPfGoal(){const el=$('pf-goal');if(!el)return;const keys=PF_BOOKS.
    ${wTop.length?`<h3>まちがいの原因と対策</h3><div class="list">${wTop.slice(0,3).map(([w,n])=>`<div class="item"><div class="row" style="gap:6px"><b>${esc(w)}</b><span class="chip">${n}件</span></div><div class="meta">${esc(ADV[w]||'')}</div></div>`).join('')}</div>`:''}
    <p class="note">1日の目標は、残りの問題を「卒業まで必要な回数」で数えて、試験の2週間前までに終わるように割り振っています（最低10問）。最後の2週間は総復習に使います。</p>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pfgo]');if(!b)return;const [k,i]=b.dataset.pfgo.split('|');ui.pfb=k;saveUi();renderPF();pfMemoSheet(k,i)});
+/* ---------- 論証カードをPDFにする（ライブラリなし：ページを絵として描いてPDFにまとめる） ---------- */
+const PDF_S=1.6,PDF_W=Math.round(595.28*PDF_S),PDF_H=Math.round(841.89*PDF_S),PDF_M=Math.round(46*PDF_S);
+const PDF_SERIF='"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif',PDF_SANS='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+// 【】キーワード・《》赤・〔〕青 を1文字ずつの装飾にする
+function pdfRuns(t){const out=[];let kw=0,col='';for(const ch of String(t||'')){if(ch==='【'){kw++;continue}if(ch==='】'){kw=Math.max(0,kw-1);continue}if(ch==='《'){col='#c62828';continue}if(ch==='》'){col='';continue}if(ch==='〔'){col='#1f5fa8';continue}if(ch==='〕'){col='';continue}out.push({ch,kw:kw>0,col})}return out}
+function pdfDoc(){const pages=[];let cv,ctx,y=0;
+  const np=()=>{cv=document.createElement('canvas');cv.width=PDF_W;cv.height=PDF_H;ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,PDF_W,PDF_H);ctx.textBaseline='alphabetic';pages.push(cv);y=PDF_M};
+  np();
+  const room=h=>{if(y+h>PDF_H-PDF_M-20){np();return true}return false};
+  // 文字を折り返して書く（日本語は1文字ずつ折り返す）
+  const text=(t,{size=12,lh=1.75,font=PDF_SERIF,color='#1b2420',bold=false,indent=0,bg=null}={})=>{const fs=size*PDF_S,L=fs*lh,maxW=PDF_W-PDF_M*2-indent;
+    ctx.font=`${bold?'bold ':''}${fs}px ${font}`;
+    String(t||'').split('\n').forEach(par=>{const rs=pdfRuns(par);let line=[],w=0;const lines=[];
+      for(const r of rs){ctx.font=`${bold||r.kw?'bold ':''}${fs}px ${font}`;const cw=ctx.measureText(r.ch).width;if(w+cw>maxW&&line.length){lines.push(line);line=[];w=0}line.push({...r,cw});w+=cw}
+      lines.push(line);
+      lines.forEach(ln=>{room(L);let x=PDF_M+indent;const by=y+fs;if(bg){ctx.fillStyle=bg;ctx.fillRect(PDF_M+indent-6*PDF_S,y-2*PDF_S,maxW+12*PDF_S,L)}
+        ln.forEach(r=>{ctx.font=`${bold||r.kw?'bold ':''}${fs}px ${font}`;if(r.kw){ctx.fillStyle='#fff1a8';ctx.fillRect(x,by-fs*0.92,r.cw,fs*1.12)}ctx.fillStyle=r.col||color;ctx.fillText(r.ch,x,by);x+=r.cw});y+=L})})};
+  const gap=n=>{y+=n*PDF_S};
+  const rule=()=>{room(10*PDF_S);ctx.strokeStyle='#cfd6d2';ctx.lineWidth=1*PDF_S;ctx.beginPath();ctx.moveTo(PDF_M,y);ctx.lineTo(PDF_W-PDF_M,y);ctx.stroke();gap(10)};
+  const image=async(svg)=>{try{const img=new Image();await new Promise((ok,ng)=>{img.onload=ok;img.onerror=ng;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+    const w=Math.min(PDF_W-PDF_M*2,img.width*PDF_S*1.4),h=w*(img.height/img.width);room(h+8*PDF_S);ctx.drawImage(img,PDF_M,y,w,h);y+=h+8*PDF_S}catch(e){}};
+  return {pages,text,gap,rule,image,room,np,get y(){return y},get page(){return pages.length}}}
+function pdfFooter(pages,title){pages.forEach((cv,i)=>{const c=cv.getContext('2d');c.font=`${9*PDF_S}px ${PDF_SANS}`;c.fillStyle='#8a948f';c.textAlign='center';c.fillText(`${i+1} / ${pages.length}`,PDF_W/2,PDF_H-PDF_M/2);c.textAlign='left';c.fillText(title,PDF_M,PDF_M/2+4*PDF_S);c.textAlign='left'})}
+// JPEGの画像だけでできた、かんたんなPDFを組み立てる
+async function pdfBuild(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const add=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const jpgs=[];for(const cv of pages){const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.82));jpgs.push(new Uint8Array(await b.arrayBuffer()))}
+  const n=pages.length,obj=(id,body)=>{offs[id]=len;add(`${id} 0 obj\n`);body();add('\nendobj\n')};
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1,()=>add('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>add(`<< /Type /Pages /Count ${n} /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] >>`));
+  pages.forEach((cv,i)=>{const p=3+i*3,c=p+1,im=p+2,cs=`q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
+    obj(p,()=>add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${c} 0 R >>`));
+    obj(c,()=>{add(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`)});
+    obj(im,()=>{add(`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpgs[i].length} >>\nstream\n`);add(jpgs[i]);add('\nendstream')})});
+  const total=3+n*3,xref=len;let x=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(x+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'})}
+async function pdfSave(blob,name){
+  if(inClaude){try{const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:blob});return true}}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.code||e.message||'')))return false}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}catch(e){return false}}
+function pdfPick(o){let xs=list('c').filter(c=>!isEx(c)&&(!o.subj||c.subject===o.subj)&&(!o.ty||ctOf(c)===o.ty));
+  if(o.scope==='flag')xs=xs.filter(c=>c.flag);else if(o.scope==='wrong')xs=xs.filter(c=>c.last===false);else if(o.scope==='used'){const T=today();xs=xs.filter(c=>c.lu&&new Date(c.lu).toDateString()===new Date().toDateString()||(c.hist||[]).some(h=>h.d===T))}
+  if(o.q){const w=nz(o.q);xs=xs.filter(c=>nz(c.title+' '+c.body+' '+(c.tags||'')).includes(w))}
+  const so=s=>{const i=SUBJ.indexOf(s);return i<0?99:i};return xs.sort((a,b)=>so(a.subject)-so(b.subject)||String(a.id).localeCompare(String(b.id),'ja',{numeric:true}))}
+function pdfSheet(){const o={subj:'',ty:'ronsho',scope:'all',q:'',facts:true,art:true,fig:true,toc:true};
+  openSheet(`<h2>カードをPDFにする</h2>
+   <div class="grid2"><label class="f">科目<select id="pd-s"><option value="">全科目</option>${SUBJ.map(x=>`<option value="${x}">${esc(SL(x))}</option>`).join('')}</select></label>
+   <label class="f">種類<select id="pd-t"><option value="ronsho">論証</option><option value="hanrei">判例</option><option value="teigi">定義・要件</option><option value="qa">一問一答</option><option value="">すべて</option></select></label></div>
+   <div class="grid2"><label class="f">範囲<select id="pd-r"><option value="all">すべて</option><option value="flag">苦手★</option><option value="wrong">前回×</option><option value="used">今日使った</option></select></label>
+   <label class="f">ことばで絞る（任意）<input id="pd-q" placeholder="例：第三者"></label></div>
+   <div class="row" style="gap:12px;flex-wrap:wrap"><label class="check"><input type="checkbox" id="pd-f" checked> 事案・問題提起</label><label class="check"><input type="checkbox" id="pd-a" checked> 条文・判例</label><label class="check"><input type="checkbox" id="pd-g" checked> 図</label><label class="check"><input type="checkbox" id="pd-c" checked> 目次</label></div>
+   <p class="note" id="pd-n"></p>
+   <button class="btn primary" id="pd-go">PDFを作る</button><button class="btn" data-sheet-close>閉じる</button>`,sh=>{
+    const q=id=>sh.querySelector(id);
+    const upd=()=>{o.subj=q('#pd-s').value;o.ty=q('#pd-t').value;o.scope=q('#pd-r').value;o.q=q('#pd-q').value.trim();o.facts=q('#pd-f').checked;o.art=q('#pd-a').checked;o.fig=q('#pd-g').checked;o.toc=q('#pd-c').checked;
+      const n=pdfPick(o).length;q('#pd-n').textContent=n?`${n}枚のカードをPDFにします${n>300?'（枚数が多いので、作るのに少し時間がかかります）':''}。`:'条件に合うカードがありません。';q('#pd-go').disabled=!n};
+    sh.addEventListener('input',upd);sh.addEventListener('change',upd);upd();
+    q('#pd-go').onclick=async()=>{const xs=pdfPick(o);if(!xs.length)return;const btn=q('#pd-go');btn.disabled=true;
+      try{await pdfMake(xs,o,(m)=>{btn.textContent=m})}catch(e){toast('PDFを作れませんでした');console.error(e)}btn.disabled=false;btn.textContent='PDFを作る'}})}
+async function pdfMake(xs,o,prog){
+  const tl={ronsho:'論証',hanrei:'判例',teigi:'定義・要件',qa:'一問一答'}[o.ty]||'カード';
+  const title=`${o.subj?SL(o.subj)+' ':''}${tl}集`,stamp=today().replace(/-/g,'/');
+  // 1回目：本文を描く（どのカードが何ページ目かを記録）
+  const D=pdfDoc(),starts=[];let cur='';
+  for(let i=0;i<xs.length;i++){const c=xs[i];if(i%10===0){prog(`作っています… ${i}/${xs.length}枚`);await new Promise(r=>setTimeout(r,0))}
+    if(c.subject!==cur){cur=c.subject;if(i>0)D.np();D.text(SL(cur),{size:18,font:PDF_SANS,bold:true,color:'#2f5d4e'});D.gap(6)}
+    D.room(70*PDF_S);starts.push(D.page);
+    const iss=ctOf(c)==='ronsho'?rsIssue(c):(c.issue||'');
+    D.text(`${String(i+1).padStart(3,'0')}　${stripC(c.title)}`,{size:13.5,font:PDF_SANS,bold:true});
+    if(o.facts&&c.facts)D.text('【事案】'.replace(/[【】]/g,'')+'　'+c.facts,{size:10,color:'#4a554f',bg:'#f3f1ea',indent:8*PDF_S});
+    if(o.facts&&iss)D.text('問題提起　'+iss,{size:10,color:'#4a554f',bg:'#eef3f7',indent:8*PDF_S});
+    D.gap(3);D.text(c.body,{size:11});
+    if(o.art&&c.article)D.text(c.article,{size:9.5,color:'#6b746f'});
+    if(o.fig&&c.fig){const v=typeof figSvg==='function'?figSvg(c.fig):'';if(v)await D.image(v)}
+    D.gap(4);D.rule()}
+  let pages=D.pages;
+  // 目次（あとから前に足す）
+  if(o.toc){const T=pdfDoc();T.text(title,{size:22,font:PDF_SANS,bold:true});T.text(`${xs.length}枚　${stamp} 作成　司法試験 学習帳`,{size:10,color:'#6b746f',font:PDF_SANS});T.gap(10);T.text('目次',{size:14,font:PDF_SANS,bold:true});T.gap(4);
+    const est=Math.ceil((xs.length*24+160)/((PDF_H-PDF_M*2)/PDF_S));// 目次のページ数の見込み
+    let cs2='';xs.forEach((c,i)=>{if(c.subject!==cs2){cs2=c.subject;T.gap(4);T.text(SL(cs2),{size:11,font:PDF_SANS,bold:true,color:'#2f5d4e'})}T.text(`${String(i+1).padStart(3,'0')}　${stripC(c.title)}　……　p.${starts[i]+est}`,{size:9.5,font:PDF_SANS,lh:1.5})});
+    // 見込みとずれたら番号を直して描き直す
+    if(T.pages.length!==est){const k=T.pages.length,T2=pdfDoc();T2.text(title,{size:22,font:PDF_SANS,bold:true});T2.text(`${xs.length}枚　${stamp} 作成　司法試験 学習帳`,{size:10,color:'#6b746f',font:PDF_SANS});T2.gap(10);T2.text('目次',{size:14,font:PDF_SANS,bold:true});T2.gap(4);
+      let cs3='';xs.forEach((c,i)=>{if(c.subject!==cs3){cs3=c.subject;T2.gap(4);T2.text(SL(cs3),{size:11,font:PDF_SANS,bold:true,color:'#2f5d4e'})}T2.text(`${String(i+1).padStart(3,'0')}　${stripC(c.title)}　……　p.${starts[i]+k}`,{size:9.5,font:PDF_SANS,lh:1.5})});pages=[...T2.pages,...pages]}
+    else pages=[...T.pages,...pages]}
+  pdfFooter(pages,title);
+  prog(`PDFにまとめています…（${pages.length}ページ）`);await new Promise(r=>setTimeout(r,0));
+  const blob=await pdfBuild(pages),name=`${title}_${today()}.pdf`;
+  prog('保存しています…');const ok=await pdfSave(blob,name);
+  toast(ok?`PDF（${pages.length}ページ）を保存しました`:'保存がキャンセルされました')}
+document.addEventListener('click',e=>{if(e.target.closest('[data-pdf]'))pdfSheet()});
 /* ---------- タイマー ---------- */
 let tm=Object.assign({run:false,start:0,acc:0,subj:'民法',pomo:false,lastPomo:0},loadJSON(LS_TM)||{});
 // タイマーの状態は端末だけでなく保存先（クラウド）にも残す。アプリが読み込み直されても止まらない
