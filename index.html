@@ -489,7 +489,7 @@ details summary{cursor:pointer;font-size:.85rem;color:var(--muted)}
       <button class="btn" id="c-aiq" hidden></button>
     </div>
     <div class="panel">
-      <div class="spread"><h3>カード一覧</h3><button class="btn" data-pdf>PDFにする</button></div>
+      <div class="spread"><h3>カード一覧</h3><div class="row" style="gap:6px"><button class="btn" data-law>法改正チェック</button><button class="btn" data-pdf>PDFにする</button></div></div>
       <div class="searchrow"><input type="search" id="cl-q" placeholder="一覧を検索（題名・本文・判例名・タグ）" aria-label="カード一覧を検索" enterkeyhint="search"><select id="cl-s" aria-label="科目で絞り込み"></select></div>
       <div class="filters" id="cl-t" aria-label="種類で絞り込み"></div>
       <div class="filters" id="cl-f"></div>
@@ -681,7 +681,7 @@ const ivlLabel=n=>n<30?n+'日後':n<365?Math.round(n/30)+'か月後':'1年後';
 function grade(x,g,ok){
   if(!x||isEx(x))return;
   const prev=srsOf(x),s=sched(prev,g);s.first=prev?(prev.first||''):today();
-  const upd={...x,srs:s,hist:[...(x.hist||[]),{d:today(),g}].slice(-30),lu:Date.now()};
+  const upd={...x,srs:s,hist:[...(x.hist||[]),{d:today(),g}].slice(-30),lu:Date.now(),seen:(+x.seen||0)+1};
   if(x.kind==='q'){const st={c:0,w:0,...(x.stats||{})};ok?st.c++:st.w++;upd.stats=st;upd.last=!!ok}
   else upd.last=g>0;
   put(upd);
@@ -1005,7 +1005,7 @@ function renderPlayer(){
   const e=P.q[P.i],x=getItem(e.id);
   if(!x){P.i++;renderPlayer();return}
   if(!isEx(x))dAuto('i:'+x.id,x.subject);
-  const chips=`<div class="row" style="gap:6px"><span class="chip">${esc(SL(x.subject))}</span>${x.kind==='c'?`<span class="chip t">${CT[ctOf(x)].l}</span><span class="chip u">${USE[useOf(x)]}</span>`:''}${x.article&&!(x.kind==='c'&&ctOf(x)==='hanrei')?`<span class="meta">${esc(x.article)}</span>`:''}${isEx(x)?'<span class="chip ex">例</span>':''}${e.re?'<span class="chip re">再確認</span>':isNew(x)?'<span class="chip ex">初めて</span>':''}${tagsHtml(x)}</div>`;
+  const chips=`<div class="row" style="gap:6px"><span class="chip">${esc(SL(x.subject))}</span>${x.kind==='c'?`<span class="chip t">${CT[ctOf(x)].l}</span><span class="chip u">${USE[useOf(x)]}</span>`:''}${x.article&&!(x.kind==='c'&&ctOf(x)==='hanrei')?`<span class="meta">${esc(x.article)}</span>`:''}${isEx(x)?'<span class="chip ex">例</span>':''}${e.re?'<span class="chip re">再確認</span>':isNew(x)?'<span class="chip ex">初めて</span>':''}${x.seen?`<span class="chip">見た ${x.seen}回</span>`:''}${tagsHtml(x)}</div>`;
   let h=`<div class="p-top"><button class="btn ghost navback" data-p="close">← 戻る</button><div class="p-bar"><i style="width:${Math.round(P.i/total*100)}%"></i></div><span class="progress">${P.i+1} / ${total}</span><button class="btn ghost star${x.flag?' on':''}" data-p="flag" aria-pressed="${!!x.flag}" aria-label="苦手に登録">${x.flag?'★':'☆'}</button></div>`;
   h+=x.kind==='q'?qCard(x,e,chips):cCard(x,e,chips);
   h+=`<p class="keys">${keysHint(x)}</p>`;
@@ -1362,7 +1362,7 @@ function renderCList(){
     <div class="row" style="gap:6px"><span class="chip">${esc(SL(c.subject))}</span><span class="chip t">${CT[ctOf(c)].l}</span><span class="chip u">${USE[useOf(c)]}</span>${isEx(c)?'<span class="chip ex">例</span>':''}${lvHtml(c)}</div>
     <div style="font-weight:700">${tint(esc(c.title))}</div>
     ${ctOf(c)==='hanrei'&&c.issue?`<div class="meta">争点：${esc(c.issue)}</div>`:''}
-    <div class="row" style="gap:8px">${c.article?`<span class="meta">${esc(c.article)}</span>`:''}<span class="meta">キーワード ${kwCount(c.body)}</span>${tagsHtml(c)}</div></div>
+    <div class="row" style="gap:8px">${c.article?`<span class="meta">${esc(c.article)}</span>`:''}<span class="meta">キーワード ${kwCount(c.body)}</span><span class="meta">見た ${+c.seen||0}回</span>${tagsHtml(c)}</div></div>
     ${actsHtml(c)}</div>`).join('')+moreBtn('c',xs.length):'<div class="empty">条件に合うカードはありません。</div>');
 }
 function renderRonsho(){renderCTop();renderCaseBtn();
@@ -1707,7 +1707,7 @@ async function lsRun(){if(!LS_)return;const tok=++lsTok;try{speechSynthesis.canc
   if(LS_.mode==='ask'){lsAsk(tok);return}
   lsView();if(!LS_.play)return;const x=getItem(LS_.ids[LS_.i]);if(!x)return;
   await speakP(lsText(x,'q'));if(tok!==lsTok)return;await waitMs(1200);if(tok!==lsTok)return;
-  await speakP(lsText(x,'a'));if(tok!==lsTok)return;await waitMs(1800);if(tok!==lsTok||!LS_)return;
+  await speakP(lsText(x,'a'));if(tok!==lsTok)return;{const cur=getItem(x.id);if(cur&&!isEx(cur))quiet(()=>put({...cur,seen:(+cur.seen||0)+1}))}await waitMs(1800);if(tok!==lsTok||!LS_)return;
   if(LS_.i<LS_.ids.length-1){LS_.i++;lsRun()}else{LS_.play=false;lsView();toast('最後まで読みました')}}
 // 問いかけに声で答える：問いを読む → 話して答える → 正解を読む → 自己評価
 async function lsAsk(tok){const x=getItem(LS_.ids[LS_.i]);if(!x)return;LS_.phase='q';LS_.typed='';
@@ -1898,6 +1898,50 @@ function renderPfGoal(){const el=$('pf-goal');if(!el)return;const keys=PF_BOOKS.
    ${wTop.length?`<h3>まちがいの原因と対策</h3><div class="list">${wTop.slice(0,3).map(([w,n])=>`<div class="item"><div class="row" style="gap:6px"><b>${esc(w)}</b><span class="chip">${n}件</span></div><div class="meta">${esc(ADV[w]||'')}</div></div>`).join('')}</div>`:''}
    <p class="note">1日の目標は、残りの問題を「卒業まで必要な回数」で数えて、試験の2週間前までに終わるように割り振っています（最低10問）。最後の2週間は総復習に使います。</p>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pfgo]');if(!b)return;const [k,i]=b.dataset.pfgo.split('|');ui.pfb=k;saveUi();renderPF();pfMemoSheet(k,i)});
+/* ---------- 法改正チェック：古い言い方が残っている論証に印をつける ---------- */
+const LAW_RULES=[
+ {re:/懲役|禁錮/,msg:'2025年6月から、懲役・禁錮は「拘禁刑」に一本化されました（刑法9条・12条）。'},
+ {re:/強制わいせつ|強制性交|準強制わいせつ|準強制性交/,msg:'2023年7月の改正で「不同意わいせつ罪」「不同意性交等罪」（176条・177条）になりました。'},
+ {re:/侮辱罪[^。]{0,30}拘留又は科料/,msg:'2022年7月から侮辱罪の法定刑は引き上げられました（1年以下の拘禁刑など）。'},
+ {re:/瑕疵担保/,msg:'2020年の民法改正で「瑕疵担保責任」は「契約不適合責任」（562条以下）になりました。'},
+ {re:/要素の錯誤|錯誤[^。]{0,8}無効/,msg:'2020年の改正で、錯誤は「無効」から「取り消すことができる」（95条）に変わりました。'},
+ {re:/短期消滅時効|商事消滅時効|商法522条/,msg:'2020年の改正で、職業別の短期消滅時効と商事消滅時効は廃止。原則「知った時から5年・行使できる時から10年」（166条）。'},
+ {re:/年5分|法定利率[^。]{0,10}5/,msg:'法定利率は2020年から年3%で、3年ごとに見直されます（404条）。'},
+ {re:/債権者主義|534条/,subj:'民法',msg:'2020年の改正で危険負担の債権者主義（旧534条）は削除。履行拒絶の構成（536条）になりました。'},
+ {re:/遺留分減殺/,msg:'2019年7月から「遺留分侵害額請求」（金銭請求、1046条）になりました。'},
+ {re:/再婚禁止期間|待婚期間/,msg:'再婚禁止期間（旧733条）は2024年4月に廃止されました。'},
+ {re:/嫡出(の)?推定/,msg:'2024年4月施行の改正で嫡出推定（772条）が変わりました（婚姻後に生まれた子は夫の子と推定、再婚後の出生は再婚相手の子と推定）。内容を確認してください。'},
+ {re:/成年[^。]{0,6}20歳|20歳[^。]{0,4}(を|に)?成年|満20年/,msg:'2022年4月から成年年齢は18歳です（4条）。'},
+ {re:/婚姻(適齢|年齢)[^。]{0,12}16|女[^。]{0,4}16歳/,msg:'2022年4月から婚姻年齢は男女とも18歳です（731条）。'},
+ {re:/禁治産/,msg:'古い用語です。今は成年後見・保佐・補助です。'},
+ {re:/異議申立て/,subj:'行政法',msg:'2016年の行政不服審査法改正で「異議申立て」は廃止され、審査請求に一本化されました（別に再調査の請求）。'},
+];
+function lawRuleScan(){const out=[];list('c').filter(c=>!isEx(c)).forEach(c=>{const t=stripC(c.title+'\n'+c.body+'\n'+(c.article||'')).replace(/[【】]/g,'');
+  LAW_RULES.forEach(r=>{if(r.subj&&c.subject!==r.subj)return;const m=t.match(r.re);if(m){const i=Math.max(0,m.index-18);out.push({id:c.id,msg:r.msg,hit:t.slice(i,m.index+m[0].length+18).replace(/\n/g,' '),by:'rule'})}})});return out}
+function lawSheet(){const ai=(items.get('lawchk')||{}).list||[],rule=lawRuleScan(),all=[...rule,...ai.filter(a=>items.has(a.id))];
+  const byCard={};all.forEach(r=>{(byCard[r.id]=byCard[r.id]||[]).push(r)});const ids=Object.keys(byCard);
+  openSheet(`<h2>法改正チェック</h2><p class="note">論証カードの中に、法改正の前の言い方が残っていないかを調べました。押すと編集が開きます。</p>
+   ${ids.length?`<div class="list">${ids.map(id=>{const c=getItem(id);return `<div class="item" data-lawe="${esc(id)}" role="button" tabindex="0"><div style="display:grid;gap:4px;min-width:0;flex:1"><div class="row" style="gap:6px"><span class="chip">${esc(SL(c.subject))}</span><b>${esc(stripC(c.title))}</b></div>${byCard[id].map(r=>`<div class="meta" style="color:var(--ink)">⚠ ${esc(r.msg)}</div>${r.hit?`<div class="meta">「…${esc(r.hit)}…」</div>`:''}`).join('')}</div></div>`}).join('')}</div>`
+     :'<div class="empty">決まった言い方のチェックでは、見つかりませんでした。</div>'}
+   ${inClaude?`<h3>AIでくわしく調べる</h3><p class="note" style="margin:0">決まった言い方だけでなく、判例変更や細かい改正もAIが読んで調べます（1科目ずつ）。</p>
+     <div class="row"><select id="law-s" style="flex:1">${SUBJ.map(x=>`<option value="${x}">${esc(SL(x))}（${list('c').filter(c=>!isEx(c)&&c.subject===x).length}枚）</option>`).join('')}</select><button class="btn primary" id="law-go">調べる</button></div><p class="note" id="law-n"></p>`:''}
+   <button class="btn" data-sheet-close>閉じる</button>`,sh=>{
+    sh.querySelectorAll('[data-lawe]').forEach(el=>el.onclick=()=>{const c=getItem(el.dataset.lawe);if(c)cForm(c)});
+    const go=sh.querySelector('#law-go');if(go)go.onclick=()=>lawAi(sh.querySelector('#law-s').value,go,sh.querySelector('#law-n'))})}
+async function lawAi(subj,btn,note){const sample=await sampleP;if(!sample){toast('ここではAIが使えません');return}
+  const cs=list('c').filter(c=>!isEx(c)&&c.subject===subj);if(!cs.length){toast('この科目のカードがありません');return}
+  btn.disabled=true;let found=[],stop=false;const old=((items.get('lawchk')||{}).list||[]).filter(r=>getItem(r.id)&&getItem(r.id).subject!==subj);
+  for(let i=0;i<cs.length&&!stop;i+=12){note.textContent=`調べています… ${i}/${cs.length}枚`;const part=cs.slice(i,i+12);
+    try{const r=await sample.json(`あなたは司法試験の受験指導の講師です。${new Date().getFullYear()}年時点の法律と判例に照らして、次の論証カードの中に「法改正・判例変更で古くなった記述」がないか調べてください。
+- 古くなった記述があるカードだけを返す。問題がないカードは返さない。表現の好みや細かい言い回しは指摘しない。
+- 確かな改正・判例変更だけ。自信がないものは返さない。
+JSONの配列だけを返す：[{"id":"カードのid","msg":"何が古いか・今はどうなっているか（条文・施行時期も。80字以内）","hit":"古い記述の部分（30字以内で抜き出す）"}]
+${part.map(c=>`id: ${c.id}\n論点: ${stripC(c.title)}\n本文: ${stripC(c.body).replace(/[【】]/g,'').slice(0,700)}`).join('\n---\n')}`,{modelTier:'default'});
+      (Array.isArray(r)?r:[]).forEach(x=>{if(x&&x.id&&part.some(c=>c.id===x.id)&&x.msg)found.push({id:String(x.id),msg:String(x.msg),hit:String(x.hit||''),by:'ai'})})}
+    catch(e){if(e&&e.code==='rate_limited'){note.textContent='混み合っています。少し時間をおいて、もう一度押してください。';stop=true}}}
+  quiet(()=>put({id:'lawchk',kind:'lawchk',date:today(),list:[...old,...found]}));
+  btn.disabled=false;toast(`${SL(subj)}：${found.length}件見つかりました`);lawSheet()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-law]'))lawSheet()});
 /* ---------- 論証カードをPDFにする（ライブラリなし：ページを絵として描いてPDFにまとめる） ---------- */
 const PDF_S=1.6,PDF_W=Math.round(595.28*PDF_S),PDF_H=Math.round(841.89*PDF_S),PDF_M=Math.round(46*PDF_S);
 const PDF_SERIF='"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif',PDF_SANS='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif';
@@ -3170,9 +3214,9 @@ function markBackup(){ui.lastBackup=today();saveUi();renderBackupBanner()}
 function renderBackupBanner(){
   const el=$('t-backup');if(!el)return;
   const has=[...items.values()].some(x=>['q','c','a','l','k','pf','h'].includes(x.kind)),ago=ui.lastBackup?-daysTo(ui.lastBackup):null;
-  const due=has&&mode!=='cloud'&&(ago==null||ago>=7);
+  const due=has&&(ago==null||ago>=7);
   el.hidden=!due;if(!due){el.innerHTML='';return}
-  el.innerHTML=`<div class="reco" style="border:0;padding:0"><span>${ago==null?'まだバックアップしていません。':`最後のバックアップから${ago}日たちました。`}万一に備えて保存しておきましょう。</span><button class="btn primary" data-bk-now>いま保存する</button></div>
+  el.innerHTML=`<div class="reco" style="border:0;padding:0"><span>${ago==null?'まだバックアップしていません。':`最後のバックアップから${ago}日たちました。`}万一に備えて、週に1回はファイルにも保存しておきましょう（ふだんの自動保存とは別の控えになります）。</span><button class="btn primary" data-bk-now>いま保存する</button></div>
     <p class="note" style="margin:6px 0 0">iPhoneでは保存先に「iCloud Drive」を選ぶと、機種変更しても残ります。</p>`;
 }
 document.addEventListener('click',async e=>{if(!e.target.closest('[data-bk-now]'))return;
