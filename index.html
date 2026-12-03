@@ -356,6 +356,7 @@ details.info .tbl+.note{margin-bottom:12px}
 .csearch input{width:100%;font-size:1rem;padding:10px 12px 10px 36px;border-radius:10px;border:1px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px center;color:var(--ink)}
 #c-top-res{display:flex;flex-direction:column;gap:6px}.cview:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
 .cv-body{white-space:pre-wrap;line-height:1.85}
+.p-sub2 ul{margin:0;padding-left:1.2em;white-space:normal}.p-sub2 li{margin:2px 0}
 .p-case{background:var(--bg);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:.95rem;line-height:1.75;white-space:pre-wrap}.p-case b{font-size:.78rem;color:var(--muted);letter-spacing:.04em}
 .hs-sub{margin:4px 0 0;font-size:.85rem;color:var(--muted);letter-spacing:.04em}
 .hm-ed{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}.hm-ed .rich{min-height:90px;font-size:1rem;color:var(--ink)}
@@ -502,6 +503,7 @@ details summary{cursor:pointer;font-size:.85rem;color:var(--muted)}
       <button class="btn primary" id="c-start">復習を始める</button>
       <div class="row" style="gap:8px"><button class="btn wide" data-lis="listen">🎧 聞いて覚える</button><button class="btn wide" data-lis="ask">🗣 問いかけに声で答える</button></div>
       <button class="btn" id="c-aiq" hidden></button>
+      <button class="btn" id="c-aisub" hidden></button>
     </div>
     <div class="panel">
       <div class="spread"><h3>カード一覧</h3><div class="row" style="gap:6px"><button class="btn" data-law>法改正チェック</button><button class="btn" data-pdf>PDFにする</button></div></div>
@@ -964,7 +966,7 @@ function cCard(x,e,chips){
   const head=`<div class="p-title">${tint(esc(x.title))}</div>${t==='hanrei'&&x.article?`<div class="p-sub">${esc(x.article)}</div>`:''}${t==='hanrei'&&x.issue?`<div class="p-issue">争点：${esc(x.issue)}</div>`:''}`;
   const facts=x.facts&&t!=='ronsho'?`<details><summary>事案・ポイント</summary><div class="p-body mine">${esc(x.facts)}</div></details>`:'';
   const rq=t==='ronsho'?rsIssue(x):'';
-  const srcH=x.src?`<p class="meta src">出典：${esc(x.src)}</p>`:'';
+  const srcH=subHtml(x)+(x.src?`<p class="meta src">出典：${esc(x.src)}</p>`:'');
   const rcase=(x.facts&&t==='ronsho'?`<div class="p-case"><b>事案</b><div>${esc(x.facts)}</div></div>`:'')+(rq?`<div class="p-issue rq"><b>問題提起</b>${esc(rq)}</div>`:'');
   h+=`<div class="p-card">${chips}`;
   if(rev){
@@ -1076,7 +1078,7 @@ function filtered(kind){
   if(f.subj)xs=xs.filter(x=>x.subject===f.subj);
   if(kind==='c'&&f.t)xs=xs.filter(x=>ctOf(x)===f.t);
   if(f.f==='due')xs=xs.filter(isDue);else if(f.f==='flag')xs=xs.filter(x=>x.flag);else if(f.f==='wrong')xs=xs.filter(x=>x.last===false);else if(f.f==='new')xs=xs.filter(isNew);
-  if(f.q){const ws=String(f.q).split(/[\s　]+/).map(w=>nz(w).replace(/[【】]/g,'')).filter(Boolean);xs=xs.filter(x=>{const h=nz([x.text,x.title,x.body,x.explain,x.article,x.tags,SL(x.subject),x.issue,x.facts,x.src].join(' ')).replace(/[【】]/g,'');return ws.every(w=>h.includes(w))})}
+  if(f.q){const ws=String(f.q).split(/[\s　]+/).map(w=>nz(w).replace(/[【】]/g,'')).filter(Boolean);xs=xs.filter(x=>{const h=nz([x.text,x.title,x.body,x.explain,x.article,x.tags,SL(x.subject),x.issue,x.facts,x.src,x.sub].join(' ')).replace(/[【】]/g,'');return ws.every(w=>h.includes(w))})}
   return xs;
 }
 function setupFilters(kind,pre,renderFn){
@@ -1236,6 +1238,8 @@ function cForm(c,keep){
    <label class="f" id="fc-fw"><span id="fc-fl">事案・ポイント（任意）</span><textarea id="fc-f" style="min-height:70px" placeholder="どんな事案で、結論はどうなったか">${esc(c.facts)}</textarea></label>
    <div class="grid2"><label class="f" id="fc-rw"><span id="fc-rl"></span><input id="fc-r" value="${esc(t0==='hanrei'?'':c.article)}" placeholder="例：民法177条"></label>
    <label class="f">タグ（任意・空白区切り）<input id="fc-g" value="${esc(c.tags)}" placeholder="例：重要 R6"></label></div>
+   <label class="f" id="fc-subw"><span>付随論点（任意・1行に1つ）</span><textarea id="fc-sub" style="min-height:70px" placeholder="例：96条3項の第三者に登記は必要か&#10;例：取消後の第三者との関係（177条）">${esc(c.sub||'')}</textarea></label>
+   ${inClaude?'<button type="button" class="btn" id="fc-aisub">AIで付随論点を書く</button>':''}
    <label class="f">出典（任意）<input id="fc-src" value="${esc(c.src||'')}" placeholder="例：○○論証集 p.32／百選Ⅰ-12／令和5年 民法 設問2"></label>
    ${inClaude?'<button type="button" class="btn" id="fc-aiq">AIで事案と問題提起を作る</button>':''}
    ${inClaude?'<div class="f" style="display:grid;gap:6px;font-size:.8rem;color:var(--muted)"><span>図（任意・答えの側に出ます）</span><div id="fc-fig"></div></div>':''}
@@ -1243,7 +1247,7 @@ function cForm(c,keep){
    <div class="row">${editing?'':'<button class="btn wide" id="fn">もう一枚作る</button>'}<button class="btn primary wide" id="fs">閉じる</button></div>`,s=>{
     const q=id=>s.querySelector(id),ed=q('#fc-b');
     const layout=()=>{const t=q('#fc-k').value,d=CT[t];q('#fc-tl').textContent=d.front+'（表面）';q('#fc-bl').textContent=d.back+'（裏面）';q('#fc-rl').textContent=d.src;
-      q('#fc-t').placeholder=d.ph[0];ed.dataset.ph=d.ph[1].replace(/[【】]/g,'').replace('、覚えるべき語句を囲みます','').replace('、キーワードを囲みます','');const hr=t==='hanrei',rs=t==='ronsho';q('#fc-hanrei').hidden=!hr;q('#fc-qw').hidden=!rs;q('#fc-fw').hidden=!(hr||rs);q('#fc-rw').hidden=hr;
+      q('#fc-t').placeholder=d.ph[0];ed.dataset.ph=d.ph[1].replace(/[【】]/g,'').replace('、覚えるべき語句を囲みます','').replace('、キーワードを囲みます','');const hr=t==='hanrei',rs=t==='ronsho';q('#fc-hanrei').hidden=!hr;q('#fc-qw').hidden=!rs;q('#fc-fw').hidden=!(hr||rs);q('#fc-rw').hidden=hr;q('#fc-subw').hidden=!rs;{const ab=q('#fc-aisub');if(ab)ab.hidden=!rs}
       q('#fc-fl').textContent=rs?'事案（任意・表面に出ます）':'事案・ポイント（任意）';q('#fc-f').placeholder=rs?'例：AはBに甲土地を売却したが、登記はAのままで、AはさらにCに売却して登記を移した。':'どんな事案で、結論はどうなったか'};
     const cnt=()=>{const n=kwCount(fromRich(ed));q('#fc-n').textContent=n?`穴埋め ${n}か所`:''};
     let useTouched=!!editing;q('#fc-u').onchange=()=>{useTouched=true};
@@ -1292,12 +1296,17 @@ function cForm(c,keep){
       aq.disabled=true;aq.textContent='作っています…';const r=await aiCase([{id:'x',subject:q('#fc-s').value,title:t,body:b}]);aq.disabled=false;aq.textContent='AIで事案と問題提起を作る';
       const v=r&&r.x;if(!v){toast('うまく作れませんでした。もう一度押してください');return}
       if(v.facts)q('#fc-f').value=v.facts;if(v.issue)q('#fc-q').value=v.issue;toast('入れました。確認して保存してください')};
+    const asb=q('#fc-aisub');if(asb)asb.onclick=async()=>{const t=q('#fc-t').value.trim(),b=fromRich(ed);if(!t||!b){toast('先に表面と裏面を書いてください');return}
+      asb.disabled=true;asb.textContent='書いています…';const r=await aiSub([{id:'x',subject:q('#fc-s').value,title:t,body:b}]);asb.disabled=false;asb.textContent='AIで付随論点を書く';
+      const v=r&&r.x;if(!v){toast('うまく書けませんでした。もう一度押してください');return}
+      q('#fc-sub').value=v;q('#fc-sub').dispatchEvent(new Event('input',{bubbles:true}));toast('入れました。確認してください')};
     let cid=editing?c.id:null;
     const save=silent=>{const t=q('#fc-t').value.trim(),b=fromRich(ed),k=q('#fc-k').value;if(!t||!b){if(!silent)toast(`${CT[k].front}と${CT[k].back}を入力してください`);return null}
       if(!cid)cid='c_'+uid();
       const hr=k==='hanrei',out={...(items.get(cid)||(editing?c:{})),id:cid,kind:'c',ctype:k,use:q('#fc-u').value,subject:q('#fc-s').value,title:t,body:b,
         article:(hr?q('#fc-r2'):q('#fc-r')).value.trim(),issue:hr?q('#fc-i').value.trim():k==='ronsho'?q('#fc-q').value.trim():'',facts:hr||k==='ronsho'?q('#fc-f').value.trim():'',tags:q('#fc-g').value.trim()};
       {const sv=q('#fc-src').value.trim();if(sv)out.src=sv;else delete out.src}
+      {const sb=k==='ronsho'?q('#fc-sub').value.trim():'';if(sb)out.sub=sb;else delete out.sub}
       if(fig)out.fig=fig;else delete out.fig;{const pv=items.get(cid);out.lu=pv&&JSON.stringify({...pv,lu:0})===JSON.stringify({...out,lu:0})?pv.lu:Date.now();if(out.lu===undefined)delete out.lu}
       const prev=items.get(cid);if(!prev||JSON.stringify(prev)!==JSON.stringify(out))putK(out,'cf:'+cid+':'+openT);ui.lastCt=k;saveUi();return {t:k,u:out.use,s:out.subject,g:out.tags}};
     // 自動保存：書いている途中でも、少し手を止めると保存する。閉じるときも保存する
@@ -1348,7 +1357,7 @@ function cView(c){if(c&&!isEx(c))dAuto('i:'+c.id,c.subject);
     <div class="p-body cv-body">${fmt(c.body,'plain')}</div>
     ${figHtml(c)}
     ${!hr&&c.article?`<p class="meta">${esc(c.article)}</p>`:''}
-    ${c.src?`<p class="meta src">出典：${esc(c.src)}</p>`:''}
+    ${subHtml(c)}${c.src?`<p class="meta src">出典：${esc(c.src)}</p>`:''}
     ${inClaude&&!isEx(c)?`<div class="row" style="gap:8px"><button class="btn" data-cv-fig>${c.fig?'図を作り直す':'AIで図を作る'}</button>${c.fig?'<button class="btn" data-cv-figdel>図を消す</button>':''}</div>`:''}
     <div class="row">${isEx(c)?'':`<button class="btn wide" data-cv-edit>編集</button>`}<button class="btn primary wide" data-sheet-close>閉じる</button></div>`,sh=>{
     const e=sh.querySelector('[data-cv-edit]');if(e)e.onclick=()=>cForm(c);
@@ -1366,7 +1375,7 @@ function renderCTop(){
   const box=$('c-top-res'),qv=($('c-top-q')||{}).value||'';if(!box)return;
   if(!qv.trim()){box.hidden=true;box.innerHTML='';return}
   const ws=qv.split(/[\s　]+/).map(w=>nz(w).replace(/[【】]/g,'')).filter(Boolean);
-  const hay=x=>nz([x.title,x.body,x.article,x.tags,SL(x.subject),x.issue,x.facts,x.src].join(' ')).replace(/[【】]/g,'');
+  const hay=x=>nz([x.title,x.body,x.article,x.tags,SL(x.subject),x.issue,x.facts,x.src,x.sub].join(' ')).replace(/[【】]/g,'');
   const xs=list('c').filter(x=>{const h=hay(x);return ws.every(w=>h.includes(w))}).sort((a,b)=>{const ta=nz(a.title).includes(ws[0])?0:1,tb=nz(b.title).includes(ws[0])?0:1;return ta-tb});
   const snip=x=>{const plain=stripC(String(x.body||'')).replace(/[【】]/g,'').replace(/\s+/g,' ');const k=plain.indexOf(qv.trim().split(/[\s　]+/)[0]);const st=Math.max(0,k-20);return (st?'…':'')+plain.slice(st,st+70)+(plain.length>st+70?'…':'')};
   box.hidden=false;
@@ -1384,7 +1393,7 @@ function renderCList(){
     <div class="row" style="gap:8px">${c.article?`<span class="meta">${esc(c.article)}</span>`:''}<span class="meta">キーワード ${kwCount(c.body)}</span><span class="meta">見た ${+c.seen||0}回</span>${tagsHtml(c)}</div></div>
     ${actsHtml(c)}</div>`).join('')+moreBtn('c',xs.length):'<div class="empty">条件に合うカードはありません。</div>');
 }
-function renderRonsho(){renderCTop();renderCaseBtn();
+function renderRonsho(){renderCTop();renderCaseBtn();renderSubBtn();
   const cs=list('c'),due=cs.filter(isDue).length,solid=cs.filter(c=>level(c)===3).length;
   $('c-stats').innerHTML=`<div class="stat"><b>${due}</b><span>今日の復習</span></div><div class="stat"><b>${cs.length}</b><span>登録カード</span></div><div class="stat"><b>${solid}</b><span>定着（3週以上）</span></div>`;
   $('c-breakdown').textContent=Object.entries(CT).map(([k,v])=>`${v.l} ${cs.filter(c=>ctOf(c)===k).length}`).join('・');
@@ -1490,7 +1499,7 @@ addEventListener('pagehide',()=>{if(D_PEND.size)dFlush()});
 function refItem(r){const [k,a,b]=r.split(':');if(k==='i'){const x=getItem(r.slice(2));if(!x)return null;
     if(x.kind==='q')return {t:'短答：'+stripC(x.text).slice(0,24)+'…',x:`【短答】${stripC(x.text)}\n正解：${x.answer?'○':'×'}${x.explain?'\n解説：'+stripC(x.explain):''}`};
     const tl={ronsho:'論証',hanrei:'判例',teigi:'定義',qa:'一問一答'}[ctOf(x)]||'カード';
-    return {t:tl+'：'+stripC(x.title),x:`【${tl}】${stripC(x.title)}${x.issue?'\n問題提起：'+stripC(x.issue):''}${x.facts?'\n事案：'+x.facts:''}${x.article?'\n'+x.article:''}${x.src?'\n出典：'+x.src:''}\n${stripC(x.body).replace(/[【】《》]/g,'')}`}}
+    return {t:tl+'：'+stripC(x.title),x:`【${tl}】${stripC(x.title)}${x.issue?'\n問題提起：'+stripC(x.issue):''}${x.facts?'\n事案：'+x.facts:''}${x.article?'\n'+x.article:''}${x.sub?'\n付随論点：'+x.sub.replace(/\n/g,'／'):''}${x.src?'\n出典：'+x.src:''}\n${stripC(x.body).replace(/[【】《》]/g,'')}`}}
   if(k==='p'){const bk=pfBook(a),m=bk.m[b]||{},nm=(PF_BOOKS.find(x=>x[0]===a)||[a,a])[1];return {t:`短答 ${nm}No.${b}`+(m.t?' '+m.t:''),x:`【短答のまちがい】パーフェクト${nm} No.${b}${m.t?'　'+m.t:''}${m.q?'\n問題文：'+m.q.slice(0,400):''}${m.why?'\n理由：'+m.why:''}${m.memo?'\n正しい知識：'+m.memo:''}${m.ref?'\n'+m.ref:''}`}}
   if(k==='h'){const bk=hsBook(a),m=bk.m[b]||{};return {t:hsTag(a,b)+(m.t?' '+m.t:''),x:`【判例】${hsName(a)} ${hsNo(b)}${m.t?' '+m.t:''}${m.d?'（'+m.d+'）':''}${m.f?'\n事案：'+stripC(m.f):''}${m.memo?'\n判旨・メモ：'+stripC(m.memo):''}${m.ro?'\n論点：'+stripC(m.ro):''}${m.sh?'\n射程：'+stripC(m.sh):''}${m.ka?'\n起案の参考：'+stripC(m.ka):''}${m.yo?'\n出そうなところ：'+stripC(m.yo):''}${m.sum?'\nまとめ：'+stripC(m.sum):''}`}}
   return null}
@@ -1682,7 +1691,7 @@ async function fixDupCards(){
     // 元の状態：論点名が今と違い、しかもほかのカードの今の論点名でもないもの（新しい順に探す）
     const ok=x=>{const o=origOwner.get(T(x));return T(x)!==t&&(!o||o===c.id)};const h=(hist.get(c.id)||[]).find(ok)||(hist.get(c.id)||[]).slice(-1).find(x=>T(x)!==t);
     if(!h){if(dup)unknown.push(c);continue}
-    const n={...c};['title','facts','issue','article','tags','ctype','use','subject','src'].forEach(k=>{if(h[k]!==undefined)n[k]=h[k];else delete n[k]});
+    const n={...c};['title','facts','issue','article','tags','ctype','use','subject','src','sub'].forEach(k=>{if(h[k]!==undefined)n[k]=h[k];else delete n[k]});
     putK(n,'fixdup');fixed.push({from:t,to:T(n)});curTitles.set(t,curTitles.get(t)-1);curTitles.set(T(n),(curTitles.get(T(n))||0)+1)}
   return {fixed,unknown}}
 setTimeout(function chk(){if(!(mode==='cloud'||mode==='local')||!items.size){setTimeout(chk,2000);return}
@@ -2005,17 +2014,17 @@ function pdfPick(o){let xs=list('c').filter(c=>!isEx(c)&&(!o.subj||c.subject===o
   if(o.scope==='flag')xs=xs.filter(c=>c.flag);else if(o.scope==='wrong')xs=xs.filter(c=>c.last===false);else if(o.scope==='used'){const T=today();xs=xs.filter(c=>c.lu&&new Date(c.lu).toDateString()===new Date().toDateString()||(c.hist||[]).some(h=>h.d===T))}
   if(o.q){const w=nz(o.q);xs=xs.filter(c=>nz(c.title+' '+c.body+' '+(c.tags||'')).includes(w))}
   const so=s=>{const i=SUBJ.indexOf(s);return i<0?99:i};return xs.sort((a,b)=>so(a.subject)-so(b.subject)||String(a.id).localeCompare(String(b.id),'ja',{numeric:true}))}
-function pdfSheet(){const o={subj:'',ty:'ronsho',scope:'all',q:'',facts:true,art:true,src:true,fig:true,toc:true};
+function pdfSheet(){const o={subj:'',ty:'ronsho',scope:'all',q:'',facts:true,art:true,src:true,sub:true,fig:true,toc:true};
   openSheet(`<h2>カードをPDFにする</h2>
    <div class="grid2"><label class="f">科目<select id="pd-s"><option value="">全科目</option>${SUBJ.map(x=>`<option value="${x}">${esc(SL(x))}</option>`).join('')}</select></label>
    <label class="f">種類<select id="pd-t"><option value="ronsho">論証</option><option value="hanrei">判例</option><option value="teigi">定義・要件</option><option value="qa">一問一答</option><option value="">すべて</option></select></label></div>
    <div class="grid2"><label class="f">範囲<select id="pd-r"><option value="all">すべて</option><option value="flag">苦手★</option><option value="wrong">前回×</option><option value="used">今日使った</option></select></label>
    <label class="f">ことばで絞る（任意）<input id="pd-q" placeholder="例：第三者"></label></div>
-   <div class="row" style="gap:12px;flex-wrap:wrap"><label class="check"><input type="checkbox" id="pd-f" checked> 事案・問題提起</label><label class="check"><input type="checkbox" id="pd-a" checked> 条文・判例</label><label class="check"><input type="checkbox" id="pd-o" checked> 出典</label><label class="check"><input type="checkbox" id="pd-g" checked> 図</label><label class="check"><input type="checkbox" id="pd-c" checked> 目次</label></div>
+   <div class="row" style="gap:12px;flex-wrap:wrap"><label class="check"><input type="checkbox" id="pd-f" checked> 事案・問題提起</label><label class="check"><input type="checkbox" id="pd-a" checked> 条文・判例</label><label class="check"><input type="checkbox" id="pd-o" checked> 出典</label><label class="check"><input type="checkbox" id="pd-u" checked> 付随論点</label><label class="check"><input type="checkbox" id="pd-g" checked> 図</label><label class="check"><input type="checkbox" id="pd-c" checked> 目次</label></div>
    <p class="note" id="pd-n"></p>
    <button class="btn primary" id="pd-go">PDFを作る</button><button class="btn" data-sheet-close>閉じる</button>`,sh=>{
     const q=id=>sh.querySelector(id);
-    const upd=()=>{o.subj=q('#pd-s').value;o.ty=q('#pd-t').value;o.scope=q('#pd-r').value;o.q=q('#pd-q').value.trim();o.facts=q('#pd-f').checked;o.art=q('#pd-a').checked;o.src=q('#pd-o').checked;o.fig=q('#pd-g').checked;o.toc=q('#pd-c').checked;
+    const upd=()=>{o.subj=q('#pd-s').value;o.ty=q('#pd-t').value;o.scope=q('#pd-r').value;o.q=q('#pd-q').value.trim();o.facts=q('#pd-f').checked;o.art=q('#pd-a').checked;o.src=q('#pd-o').checked;o.sub=q('#pd-u').checked;o.fig=q('#pd-g').checked;o.toc=q('#pd-c').checked;
       const n=pdfPick(o).length;q('#pd-n').textContent=n?`${n}枚のカードをPDFにします${n>300?'（枚数が多いので、作るのに少し時間がかかります）':''}。`:'条件に合うカードがありません。';q('#pd-go').disabled=!n};
     sh.addEventListener('input',upd);sh.addEventListener('change',upd);upd();
     q('#pd-go').onclick=async()=>{const xs=pdfPick(o);if(!xs.length)return;const btn=q('#pd-go');btn.disabled=true;
@@ -2034,6 +2043,7 @@ async function pdfMake(xs,o,prog){
     if(o.facts&&iss)D.text('問題提起　'+iss,{size:10,color:'#4a554f',bg:'#eef3f7',indent:8*PDF_S});
     D.gap(3);D.text(c.body,{size:11});
     if(o.art&&c.article)D.text(c.article,{size:9.5,color:'#6b746f'});
+    if(o.sub&&c.sub)D.text('付随論点\n'+subList(c).map(s=>'・'+s).join('\n'),{size:10,color:'#4a554f',bg:'#f3f1ea',indent:8*PDF_S});
     if(o.src&&c.src)D.text('出典　'+c.src,{size:9,color:'#6b746f'});
     if(o.fig&&c.fig){const v=typeof figSvg==='function'?figSvg(c.fig):'';if(v)await D.image(v)}
     D.gap(4);D.rule()}
@@ -2805,6 +2815,37 @@ ${cs.map(c=>`id: ${c.id}\n科目: ${SL(c.subject)}\n論点: ${stripC(c.title)}\n
 async function aiCase(cs){const sample=await sampleP;if(!sample){toast('ここではAIが使えません');return null}
   try{const r=await sample.json(casePrompt(cs),{modelTier:'default',cache:false});const out={};(Array.isArray(r)?r:[]).forEach(v=>{if(v&&v.id)out[v.id]={facts:String(v.facts||'').trim(),issue:String(v.issue||'').trim()}});return out}
   catch(e){toast(e&&e.code==='rate_limited'?'混み合っています。少し時間をおいて続けてください':e&&e.code==='not_granted'?'AIの利用が許可されていません':'作れませんでした');return null}}
+const subList=x=>String(x.sub||'').split(/\n+/).map(s=>s.replace(/^[・\-\s　]+/,'').trim()).filter(Boolean);
+function subHtml(x){const a=subList(x);return a.length?`<div class="p-case p-sub2"><b>付随論点</b><ul>${a.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
+function subPrompt(cs){return `あなたは司法試験の受験指導をしている法律の講師です。次の論証カードそれぞれについて、「付随論点」を書いてください。付随論点とは、その論点が答案で問題になるときに、前後で一緒に検討することが多い関連論点のことです。
+
+# 書き方
+- 1枚につき2〜4個。答案で一緒に出やすい順に並べる。
+- 1個は「論点名：ひとことの結論・規範」の形で、40字以内。例：「96条3項の第三者に登記は必要か：不要（判例）」
+- 判例・通説に照らして正確に。自信のないものは書かない。カードの論点そのものは書かない。
+
+# 出力
+JSONの配列だけを出力する。形：[{"id":"…","sub":["…","…"]}]
+
+# カード
+${cs.map(c=>`id: ${c.id}\n科目: ${SL(c.subject)}\n論点: ${stripC(c.title)}\n論証: ${stripC(c.body).replace(/[【】]/g,'').slice(0,600)}`).join('\n---\n')}`}
+async function aiSub(cs){const sample=await sampleP;if(!sample){toast('ここではAIが使えません');return null}
+  try{const r=await sample.json(subPrompt(cs),{modelTier:'default',cache:false});const out={};(Array.isArray(r)?r:[]).forEach(v=>{if(v&&v.id&&Array.isArray(v.sub)){const s=v.sub.map(t=>String(t).trim()).filter(Boolean).slice(0,5).join('\n');if(s)out[v.id]=s}});return out}
+  catch(e){toast(e&&e.code==='rate_limited'?'混み合っています。少し時間をおいて続けてください':e&&e.code==='not_granted'?'AIの利用が許可されていません':'書けませんでした');return null}}
+let SUBJOB=null;
+const subTodo=()=>list('c').filter(c=>ctOf(c)==='ronsho'&&!isEx(c)&&!c.sub&&!c.aisub);
+async function subBulk(){
+  if(SUBJOB){SUBJOB.stop=true;return}
+  const todo=subTodo();if(!todo.length){toast('すべてのカードに書いてあります');return}
+  SUBJOB={stop:false,done:0,total:todo.length};renderSubBtn();
+  for(let i=0;i<todo.length&&!SUBJOB.stop;i+=8){const part=todo.slice(i,i+8),r=await aiSub(part.map(c=>({id:c.id,subject:c.subject,title:c.title,body:c.body})));
+    if(!r)break;
+    for(const c of part){const v=r[c.id],cur=items.get(c.id);if(!cur)continue;await putK(v&&!cur.sub?{...cur,sub:v,aisub:1}:{...cur,aisub:1},'aisub-bulk');SUBJOB.done++}
+    renderSubBtn()}
+  const d=SUBJOB.done;SUBJOB=null;renderSubBtn();toast(d+'枚に付随論点を入れました')}
+function renderSubBtn(){const el=$('c-aisub');if(!el)return;const n=subTodo().length;el.hidden=!inClaude||(!n&&!SUBJOB);
+  el.textContent=SUBJOB?`付随論点を作成中… ${SUBJOB.done}/${SUBJOB.total}（押すと止める）`:`AIで付随論点を書く（残り${n}枚）`}
+document.addEventListener('click',e=>{if(e.target.closest('#c-aisub'))subBulk()});
 let CASEJOB=null;
 const caseTodo=()=>list('c').filter(c=>ctOf(c)==='ronsho'&&!isEx(c)&&!c.issue&&!c.aiq);
 async function caseBulk(){
