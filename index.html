@@ -504,7 +504,6 @@ details summary{cursor:pointer;font-size:.85rem;color:var(--muted)}
       <button class="btn primary" id="c-start">復習を始める</button>
       <div class="row" style="gap:8px"><button class="btn wide" data-lis="listen">🎧 聞いて覚える</button><button class="btn wide" data-lis="ask">🗣 問いかけに声で答える</button></div>
       <button class="btn" id="c-aiq" hidden></button>
-      <button class="btn" id="c-aisub" hidden></button>
     </div>
     <div class="panel">
       <div class="spread"><h3>カード一覧</h3><div class="row" style="gap:6px"><button class="btn" data-law>法改正チェック</button><button class="btn" data-pdf>PDFにする</button></div></div>
@@ -1240,7 +1239,6 @@ function cForm(c,keep){
    <div class="grid2"><label class="f" id="fc-rw"><span id="fc-rl"></span><input id="fc-r" value="${esc(t0==='hanrei'?'':c.article)}" placeholder="例：民法177条"></label>
    <label class="f">タグ（任意・空白区切り）<input id="fc-g" value="${esc(c.tags)}" placeholder="例：重要 R6"></label></div>
    <label class="f" id="fc-subw"><span>付随論点（任意・1行に1つ）</span><textarea id="fc-sub" style="min-height:70px" placeholder="例：96条3項の第三者に登記は必要か&#10;例：取消後の第三者との関係（177条）">${esc(c.sub||'')}</textarea></label>
-   ${inClaude?'<button type="button" class="btn" id="fc-aisub">AIで付随論点を書く</button>':''}
    <label class="f">出典（任意）<input id="fc-src" value="${esc(c.src||'')}" placeholder="例：○○論証集 p.32／百選Ⅰ-12／令和5年 民法 設問2"></label>
    ${inClaude?'<button type="button" class="btn" id="fc-aiq">AIで事案と問題提起を作る</button>':''}
    ${inClaude?'<div class="f" style="display:grid;gap:6px;font-size:.8rem;color:var(--muted)"><span>図（任意・答えの側に出ます）</span><div id="fc-fig"></div></div>':''}
@@ -1248,7 +1246,7 @@ function cForm(c,keep){
    <div class="row">${editing?'':'<button class="btn wide" id="fn">もう一枚作る</button>'}<button class="btn primary wide" id="fs">閉じる</button></div>`,s=>{
     const q=id=>s.querySelector(id),ed=q('#fc-b');
     const layout=()=>{const t=q('#fc-k').value,d=CT[t];q('#fc-tl').textContent=d.front+'（表面）';q('#fc-bl').textContent=d.back+'（裏面）';q('#fc-rl').textContent=d.src;
-      q('#fc-t').placeholder=d.ph[0];ed.dataset.ph=d.ph[1].replace(/[【】]/g,'').replace('、覚えるべき語句を囲みます','').replace('、キーワードを囲みます','');const hr=t==='hanrei',rs=t==='ronsho';q('#fc-hanrei').hidden=!hr;q('#fc-qw').hidden=!rs;q('#fc-fw').hidden=!(hr||rs);q('#fc-rw').hidden=hr;q('#fc-subw').hidden=!rs;{const ab=q('#fc-aisub');if(ab)ab.hidden=!rs}
+      q('#fc-t').placeholder=d.ph[0];ed.dataset.ph=d.ph[1].replace(/[【】]/g,'').replace('、覚えるべき語句を囲みます','').replace('、キーワードを囲みます','');const hr=t==='hanrei',rs=t==='ronsho';q('#fc-hanrei').hidden=!hr;q('#fc-qw').hidden=!rs;q('#fc-fw').hidden=!(hr||rs);q('#fc-rw').hidden=hr;q('#fc-subw').hidden=!rs;
       q('#fc-fl').textContent=rs?'事案（任意・表面に出ます）':'事案・ポイント（任意）';q('#fc-f').placeholder=rs?'例：AはBに甲土地を売却したが、登記はAのままで、AはさらにCに売却して登記を移した。':'どんな事案で、結論はどうなったか'};
     const cnt=()=>{const n=kwCount(fromRich(ed));q('#fc-n').textContent=n?`穴埋め ${n}か所`:''};
     let useTouched=!!editing;q('#fc-u').onchange=()=>{useTouched=true};
@@ -1297,10 +1295,6 @@ function cForm(c,keep){
       aq.disabled=true;aq.textContent='作っています…';const r=await aiCase([{id:'x',subject:q('#fc-s').value,title:t,body:b}]);aq.disabled=false;aq.textContent='AIで事案と問題提起を作る';
       const v=r&&r.x;if(!v){toast('うまく作れませんでした。もう一度押してください');return}
       if(v.facts)q('#fc-f').value=v.facts;if(v.issue)q('#fc-q').value=v.issue;toast('入れました。確認して保存してください')};
-    const asb=q('#fc-aisub');if(asb)asb.onclick=async()=>{const t=q('#fc-t').value.trim(),b=fromRich(ed);if(!t||!b){toast('先に表面と裏面を書いてください');return}
-      asb.disabled=true;asb.textContent='書いています…';const r=await aiSub([{id:'x',subject:q('#fc-s').value,title:t,body:b}]);asb.disabled=false;asb.textContent='AIで付随論点を書く';
-      const v=r&&r.x;if(!v){toast('うまく書けませんでした。もう一度押してください');return}
-      q('#fc-sub').value=v;q('#fc-sub').dispatchEvent(new Event('input',{bubbles:true}));toast('入れました。確認してください')};
     let cid=editing?c.id:null;
     const save=silent=>{const t=q('#fc-t').value.trim(),b=fromRich(ed),k=q('#fc-k').value;if(!t||!b){if(!silent)toast(`${CT[k].front}と${CT[k].back}を入力してください`);return null}
       if(!cid)cid='c_'+uid();
@@ -1394,7 +1388,7 @@ function renderCList(){
     <div class="row" style="gap:8px">${c.article?`<span class="meta">${esc(c.article)}</span>`:''}<span class="meta">キーワード ${kwCount(c.body)}</span><span class="meta">見た ${+c.seen||0}回</span>${tagsHtml(c)}</div></div>
     ${actsHtml(c)}</div>`).join('')+moreBtn('c',xs.length):'<div class="empty">条件に合うカードはありません。</div>');
 }
-function renderRonsho(){renderCTop();renderCaseBtn();renderSubBtn();
+function renderRonsho(){renderCTop();renderCaseBtn();
   const cs=list('c'),due=cs.filter(isDue).length,solid=cs.filter(c=>level(c)===3).length;
   $('c-stats').innerHTML=`<div class="stat"><b>${due}</b><span>今日の復習</span></div><div class="stat"><b>${cs.length}</b><span>登録カード</span></div><div class="stat"><b>${solid}</b><span>定着（3週以上）</span></div>`;
   $('c-breakdown').textContent=Object.entries(CT).map(([k,v])=>`${v.l} ${cs.filter(c=>ctOf(c)===k).length}`).join('・');
@@ -2826,35 +2820,6 @@ async function aiCase(cs){const sample=await sampleP;if(!sample){toast('ここ�
   catch(e){toast(e&&e.code==='rate_limited'?'混み合っています。少し時間をおいて続けてください':e&&e.code==='not_granted'?'AIの利用が許可されていません':'作れませんでした');return null}}
 const subList=x=>String(x.sub||'').split(/\n+/).map(s=>s.replace(/^[・\-\s　]+/,'').trim()).filter(Boolean);
 function subHtml(x){const a=subList(x);return a.length?`<div class="p-case p-sub2"><b>付随論点</b><ul>${a.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
-function subPrompt(cs){return `あなたは司法試験の受験指導をしている法律の講師です。次の論証カードそれぞれについて、「付随論点」を書いてください。付随論点とは、その論点が答案で問題になるときに、前後で一緒に検討することが多い関連論点のことです。
-
-# 書き方
-- 1枚につき2〜4個。答案で一緒に出やすい順に並べる。
-- 1個は「論点名：ひとことの結論・規範」の形で、40字以内。例：「96条3項の第三者に登記は必要か：不要（判例）」
-- 判例・通説に照らして正確に。自信のないものは書かない。カードの論点そのものは書かない。
-
-# 出力
-JSONの配列だけを出力する。形：[{"id":"…","sub":["…","…"]}]
-
-# カード
-${cs.map(c=>`id: ${c.id}\n科目: ${SL(c.subject)}\n論点: ${stripC(c.title)}\n論証: ${stripC(c.body).replace(/[【】]/g,'').slice(0,600)}`).join('\n---\n')}`}
-async function aiSub(cs){const sample=await sampleP;if(!sample){toast('ここではAIが使えません');return null}
-  try{const r=await sample.json(subPrompt(cs),{modelTier:'default',cache:false});const out={};(Array.isArray(r)?r:[]).forEach(v=>{if(v&&v.id&&Array.isArray(v.sub)){const s=v.sub.map(t=>String(t).trim()).filter(Boolean).slice(0,5).join('\n');if(s)out[v.id]=s}});return out}
-  catch(e){toast(e&&e.code==='rate_limited'?'混み合っています。少し時間をおいて続けてください':e&&e.code==='not_granted'?'AIの利用が許可されていません':'書けませんでした');return null}}
-let SUBJOB=null;
-const subTodo=()=>list('c').filter(c=>ctOf(c)==='ronsho'&&!isEx(c)&&!c.sub&&!c.aisub);
-async function subBulk(){
-  if(SUBJOB){SUBJOB.stop=true;return}
-  const todo=subTodo();if(!todo.length){toast('すべてのカードに書いてあります');return}
-  SUBJOB={stop:false,done:0,total:todo.length};renderSubBtn();
-  for(let i=0;i<todo.length&&!SUBJOB.stop;i+=8){const part=todo.slice(i,i+8),r=await aiSub(part.map(c=>({id:c.id,subject:c.subject,title:c.title,body:c.body})));
-    if(!r)break;
-    for(const c of part){const v=r[c.id],cur=items.get(c.id);if(!cur)continue;await putK(v&&!cur.sub?{...cur,sub:v,aisub:1}:{...cur,aisub:1},'aisub-bulk');SUBJOB.done++}
-    renderSubBtn()}
-  const d=SUBJOB.done;SUBJOB=null;renderSubBtn();toast(d+'枚に付随論点を入れました')}
-function renderSubBtn(){const el=$('c-aisub');if(!el)return;const n=subTodo().length;el.hidden=!inClaude||(!n&&!SUBJOB);
-  el.textContent=SUBJOB?`付随論点を作成中… ${SUBJOB.done}/${SUBJOB.total}（押すと止める）`:`AIで付随論点を書く（残り${n}枚）`}
-document.addEventListener('click',e=>{if(e.target.closest('#c-aisub'))subBulk()});
 let CASEJOB=null;
 const caseTodo=()=>list('c').filter(c=>ctOf(c)==='ronsho'&&!isEx(c)&&!c.issue&&!c.aiq);
 async function caseBulk(){
