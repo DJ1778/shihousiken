@@ -357,6 +357,7 @@ details.info .tbl+.note{margin-bottom:12px}
 #c-top-res{display:flex;flex-direction:column;gap:6px}.cview:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
 .cv-body{white-space:pre-wrap;line-height:1.85}
 .p-sub2 ul{margin:0;padding-left:1.2em;white-space:normal}.p-sub2 li{margin:2px 0}
+.rk{display:flex;flex-direction:column;gap:2px;margin:6px 0}.rk .ok{color:var(--ok,#2f7d4f)}.rk .ng{color:var(--ng,#b3402e)}
 .p-case{background:var(--bg);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:.95rem;line-height:1.75;white-space:pre-wrap}.p-case b{font-size:.78rem;color:var(--muted);letter-spacing:.04em}
 .hs-sub{margin:4px 0 0;font-size:.85rem;color:var(--muted);letter-spacing:.04em}
 .hm-ed{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted)}.hm-ed .rich{min-height:90px;font-size:1rem;color:var(--ink)}
@@ -1778,6 +1779,11 @@ const goals=()=>items.get('goals')||{id:'goals',kind:'goal',tanto:{},ronbun:{}};
 function lastScore(ty,sj){let best=null;mine('k').filter(k=>k.ex==='shiho'&&k.ty===ty).forEach(k=>{const c=(k.cells||{})[sj];if(!c||!c.score)return;
   const m=String(c.score).match(/推定\s*(\d+(?:\.\d+)?)\s*点/)||String(c.score).match(/(\d+(?:\.\d+)?)\s*(?:\/|／)\s*\d+/)||String(c.score).match(/(\d+(?:\.\d+)?)\s*点/)||String(c.score).match(/^\s*(\d+(?:\.\d+)?)\s*$/);if(!m)return;
   const d=(c.dates||[]).slice(-1)[0]||String(k.y);if(!best||d>best.d)best={v:+m[1],d,y:k.y}});return best}
+// 令和8年司法試験の得点別人員（法務省「採点結果」「短答式試験の結果」より）。[点, その点以上の人数]
+const RK_YEAR='令和8年',RK_T=[[175,0],[167,4],[165,7],[160,26],[155,70],[150,166],[145,354],[140,625],[135,930],[130,1305],[125,1628],[120,1981],[115,2305],[110,2615],[105,2867],[100,3035],[99,3068],[95,3183],[90,3276],[85,3342],[80,3381],[75,3396],[72,3398]],RK_TN=3398,RK_TP=99,
+  RK_S=[[1211,0],[1200,1],[1150,3],[1100,14],[1050,58],[1000,110],[980,157],[960,211],[940,275],[920,370],[900,462],[880,583],[860,709],[840,828],[820,951],[800,1115],[780,1273],[760,1419],[740,1595],[720,1760],[700,1914],[680,2070],[660,2189],[640,2302],[620,2418],[600,2508],[580,2577],[560,2640],[540,2680],[520,2710],[500,2725],[450,2735],[400,2736]],RK_SN=2736,RK_SP=740,RK_SPN=1595;
+function rkOf(tb,n,s){if(s>=tb[0][0])return 1;for(let i=1;i<tb.length;i++){const [a,ca]=tb[i-1],[b,cb]=tb[i];if(s>=b){const c=cb-(cb-ca)*(s-b)/(a-b);return Math.max(1,Math.round(c))}}return n}
+const rkTxt=(r,n)=>`約${r.toLocaleString()}位／${n.toLocaleString()}人（上位${Math.max(1,Math.round(r/n*100))}%）`;
 function renderGoals(){const el=$('goal-panel');if(!el)return;const g=goals();
   const row=(ty,[sj,mx])=>{const v=g[ty][sj],ls=lastScore(ty,sj),low=Math.ceil(mx*(ty==='tanto'?.4:.25));const diff=v!=null&&v!==''&&ls?ls.v-(+v):null;
     return `<div class="grow"><span><b>${esc(sj==='選択'?'選択科目':sj)}</b><span class="meta">（${mx}点）</span></span><span><input type="number" inputmode="numeric" min="0" max="${mx}" data-goal="${ty}|${esc(sj)}" value="${v??''}" placeholder="—" aria-label="${esc(sj)}の目標点"></span>
@@ -1789,12 +1795,15 @@ function renderGoals(){const el=$('goal-panel');if(!el)return;const g=goals();
    <h3>短答式（175点満点）</h3>
    <div class="goal"><div class="grow gh"><span>科目</span><span>目標</span><span>最近</span><span>差</span></div>${G_TANTO.map(x=>row('tanto',x)).join('')}
      <div class="grow sum"><span><b>合計</b></span><span><b>${tg||'—'}</b></span><span>${sumL('tanto',G_TANTO)??'—'}</span><span></span></div></div>
-   <p class="note">足切り：各科目 満点の40%（憲法20・民法30・刑法20点）</p>
+   ${tg?`<div class="rk"><b>${RK_YEAR}なら ${rkTxt(rkOf(RK_T,RK_TN,tg),RK_TN)}</b><span class="meta">${tg>=RK_TP?`短答の合格ライン${RK_TP}点を超えています`:`短答の合格ライン${RK_TP}点まであと${Math.round((RK_TP-tg)*10)/10}点`}</span></div>`:''}
+   <p class="note">足切り：各科目 満点の40%（憲法20・民法30・刑法20点）。順位は、各科目の足切りを超えた${RK_TN.toLocaleString()}人の中での位置です。</p>
    <h3>論文式（800点満点）</h3>
    <div class="goal"><div class="grow gh"><span>科目</span><span>目標</span><span>最近</span><span>差</span></div>${G_RON.map(x=>row('ronbun',x)).join('')}
      <div class="grow sum"><span><b>合計</b></span><span><b>${rg||'—'}</b></span><span>${sumL('ronbun',G_RON)??'—'}</span><span></span></div></div>
    <p class="note">足切り：各科目 満点の25%（1科目100点なら25点）</p>
-   ${tg||rg?`<div class="dtest"><b>目標どおりなら総合点 ${Math.round(tot*100)/100}点</b><p class="note" style="margin:0">総合点 ＝ 短答 ${tg} ＋ 論文 ${rg} × 1400／800（法務省の基準の計算式）。合格点はその年の結果で決まります。</p></div>`:''}`}
+   ${tg||rg?`<div class="dtest"><b>目標どおりなら総合点 ${Math.round(tot*100)/100}点</b>${tg&&rg?(()=>{const r=rkOf(RK_S,RK_SN,tot),ok=tot>=RK_SP;return `<div class="rk"><b>${RK_YEAR}なら ${rkTxt(r,RK_SN)}</b><span class="meta ${ok?'ok':'ng'}">${ok?`合格圏です（合格は${RK_SPN.toLocaleString()}位・${RK_SP}点まで）`:`合格点${RK_SP}点まであと${Math.round((RK_SP-tot)*10)/10}点`}</span></div>`})():''}
+     ${tg?`<p class="note" style="margin:0">短答${tg}点なら、論文は <b>${Math.max(0,Math.ceil((RK_SP-tg)*800/1400))}点</b>（800点満点）で${RK_YEAR}の合格点${RK_SP}点に届きます。</p>`:''}
+     <p class="note" style="margin:0">総合点 ＝ 短答 ${tg} ＋ 論文 ${rg} × 1400／800（法務省の基準の計算式）。順位は${RK_YEAR}の得点別人員（論文の足切りを超えた${RK_SN.toLocaleString()}人）にあてはめた目安です。合格点はその年の結果で決まります。</p></div>`:''}`}
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-goal]');if(!t)return;const [ty,sj]=t.dataset.goal.split('|'),g=JSON.parse(JSON.stringify(goals())),mx=(ty==='tanto'?G_TANTO:G_RON).find(x=>x[0]===sj)[1];
   const v=t.value.trim();if(v==='')delete g[ty][sj];else g[ty][sj]=Math.max(0,Math.min(mx,Math.round(+v*10)/10));g.updated=Date.now();put(g);renderGoals()});
 /* ---------- 写真トレイ：続けて撮る／選ぶ → まとめて読み込む ---------- */
