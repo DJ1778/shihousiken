@@ -103,7 +103,7 @@ header.top{padding-bottom:2px}
 .mc .btn{font-weight:400;border-color:var(--line)}.mc button.btn:hover{border-color:var(--fg)}.list .item{border-color:var(--line)}
 header.top h1{color:var(--fg);font-size:1.15rem;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
 .logo{width:20px;height:20px;border:3px solid var(--red);border-radius:50%;display:inline-block;transform:rotate(-8deg)}
-.box{background:transparent;border:0;border-top:2px solid var(--fg);border-radius:0;padding:12px 0 4px}
+.box{background:transparent;border:0;border-top:2px solid var(--fg);border-radius:0;padding:12px 0 4px;align-content:start}
 h2{font-size:1.05rem;letter-spacing:.02em}
 .btn{border-radius:6px;border-color:var(--fg);font-weight:700}
 .btn.primary{background:var(--fg);border-color:var(--fg);color:var(--bg)}
@@ -140,12 +140,50 @@ nav.tabs button[aria-current="page"]{color:var(--fg);box-shadow:inset 0 3px 0 va
 .sheet{background:var(--bg);border-top:2px solid var(--fg);border-radius:12px 12px 0 0}
 .toast{background:var(--fg);color:var(--bg);border-radius:6px}
 .res-ok{color:var(--ok)}.res-ng{color:var(--ng)}
+.side,.mainc{display:contents}
+.topbar{padding:12px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));max-width:680px;margin:0 auto}
+.foot{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding:14px 0 4px;margin-top:8px}.foot a{color:var(--muted)}
+/* ===== パソコン（広い画面） ===== */
+@media (min-width:960px){
+ body{padding-top:0}
+ .topbar{position:sticky;top:0;z-index:6;max-width:none;background:var(--bg);border-bottom:2px solid var(--fg);padding:0 24px}
+ .topbar .inner{max-width:1160px;margin:0 auto;display:flex;align-items:center;gap:24px;min-height:64px}
+ .topbar header.top{padding:0;flex:none;gap:16px}.topbar header.top .row{order:3}
+ .topbar header.top h1{font-size:1.25rem}
+ nav.tabs{position:static;display:flex;gap:4px;border:0;background:none;padding:0;margin-left:auto;order:2}
+ nav.tabs button{min-height:64px;padding:0 18px;font-size:.98rem;font-weight:700}
+ nav.tabs button[aria-current="page"]{box-shadow:inset 0 -4px 0 var(--red)}
+ .topbar .inner{flex-wrap:nowrap}
+ .topbar .inner>header.top{display:contents}
+ .topbar .inner>header.top>h1{order:1}.topbar .inner>header.top>.row{order:3}
+ main{max-width:1160px;padding:28px 24px 48px;gap:20px}
+ .view{gap:20px}
+ #v-today{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+ #v-today>#count{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;flex-wrap:wrap}
+ #v-q,#v-w{grid-template-columns:340px minmax(0,1fr);column-gap:40px}
+ .side,.mainc{display:grid;gap:20px;align-content:start}
+ .side{position:sticky;top:84px;align-self:start}
+ #w-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #v-kako,#v-set{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+ #v-kako>.list,#v-kako>#k-list{grid-column:1/-1}
+ #v-cards .list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sheet-bg{align-items:center;padding:24px}
+ .sheet{max-width:760px;max-height:88vh;border-radius:10px;border:2px solid var(--fg);padding:24px 28px}
+ .ox .btn{min-height:84px}
+ .toast{bottom:32px}
+ .foot{grid-column:1/-1}
+}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<main>
+<div class="topbar"><div class="inner">
 <header class="top"><h1><span class="logo" aria-hidden="true"></span>行政書士 学習帳</h1><div class="row"><span class="store" id="store">このブラウザに保存</span><button class="btn sm" data-tab="set" aria-label="設定">設定</button></div></header>
+<nav class="tabs" aria-label="画面">
+  <button data-tab="today">今日</button><button data-tab="q">問題</button><button data-tab="w">記述</button><button data-tab="cards">カード</button><button data-tab="kako">記録</button>
+</nav>
+</div></div>
+<main>
 
 <section id="v-today" class="view">
   <div class="box" id="count"></div>
@@ -156,10 +194,12 @@ nav.tabs button[aria-current="page"]{color:var(--fg);box-shadow:inset 0 3px 0 va
 </section>
 
 <section id="v-q" class="view" hidden>
+<div class="side">
   <div class="box"><h2>しぼりこみ</h2>
     <div class="grid2"><label>科目<select id="f-s"></select></label><label>分野<select id="f-a"></select></label></div>
     <input id="f-k" type="search" placeholder="キーワード（例：代理、取消訴訟）" aria-label="キーワード" autocomplete="off">
     <p class="meta" id="f-n" style="margin:0"></p></div>
+</div><div class="mainc">
   <div class="seg full" role="group" aria-label="問題の形"><button data-qmode="ox" aria-pressed="true">○× 一問一答</button><button data-qmode="mc" aria-pressed="false">五肢択一</button><button data-qmode="tc" aria-pressed="false">多肢選択</button></div>
   <div class="box" id="qbox-ox"><h2>一問一答（○×）</h2>
     <div class="grid2"><label>出し方<select id="q-m"><option value="rand">ランダムに10問</option><option value="new">まだ解いていない問題</option><option value="wrong">間違えた問題</option><option value="mark">チェックした問題</option><option value="all">全部（順番）</option></select></label></div>
@@ -175,17 +215,21 @@ nav.tabs button[aria-current="page"]{color:var(--fg);box-shadow:inset 0 3px 0 va
     <div class="stats" id="t-stats"></div></div>
   <div class="row" id="q-newrow"><button class="btn wide" data-qnew>＋ 問題を作る</button></div>
   <div class="list" id="q-list"></div>
+</div>
 </section>
 
 <section id="v-w" class="view" hidden>
+<div class="side">
   <div class="box"><h2>記述（40字）</h2><p class="note">問題を選んで40字程度で書きます。模範解答・キーワードと見比べて採点（20点満点）します。</p>
     <div class="seg full" role="group" aria-label="科目"><button data-wf-s="" aria-pressed="true">すべて</button><button data-wf-s="行政法" aria-pressed="false">行政法</button><button data-wf-s="民法" aria-pressed="false">民法</button></div>
     <div class="grid2"><label>分野<select id="wf-a"></select></label><label>キーワード<input id="wf-k" type="search" placeholder="例：代理" autocomplete="off"></label></div>
     <div class="seg full" role="group" aria-label="表示"><button data-wf-d="" aria-pressed="true">全部</button><button data-wf-d="new" aria-pressed="false">まだ</button><button data-wf-d="low" aria-pressed="false">12点未満</button></div>
     <button class="btn primary" data-wrand>ランダムに1問</button>
     <p class="meta" id="w-cnt-all" style="margin:0"></p></div>
+</div><div class="mainc">
   <div class="row"><button class="btn wide" data-wnew>＋ 問題を作る</button></div>
   <div class="list" id="w-list"></div>
+</div>
 </section>
 
 <section id="v-cards" class="view" hidden>
@@ -219,10 +263,9 @@ nav.tabs button[aria-current="page"]{color:var(--fg);box-shadow:inset 0 3px 0 va
   <div class="box"><h2>バックアップ</h2><p class="note">全部のデータを文字にして保存・復元できます。</p>
     <div class="row"><button class="btn wide" data-bk>バックアップを作る</button><button class="btn wide" data-rs>復元する</button></div></div>
 </section>
+<footer class="foot"><span>行政書士 学習帳</span><a href="https://www.gyosei-shiken.or.jp/" target="_blank" rel="noopener">行政書士試験研究センター</a><a href="tokusho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></footer>
 </main>
-<nav class="tabs" aria-label="画面">
-  <button data-tab="today">今日</button><button data-tab="q">問題</button><button data-tab="w">記述</button><button data-tab="cards">カード</button><button data-tab="kako">記録</button>
-</nav>
+
 <script>
 // 一問一答（自作の問題。条文・判例の基本）
 const QB=[
