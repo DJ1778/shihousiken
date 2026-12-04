@@ -114,6 +114,7 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700}
 </section>
 
 <section id="v-kako" class="view" hidden>
+  <div class="box"><h2>ミニ模試（60分）</h2><p class="note">本番の形に近い33問を、時間を計って解きます。<br>五肢択一10問（各4点）・○×20問（各2点）・記述3問（各20点）＝140点満点。6割（84点）が合格の目安です。</p><div id="mk-box"></div></div>
   <div class="box"><h2>過去問を手に入れる</h2><p class="note">本試験の問題と正解は、行政書士試験研究センターのサイトでPDFが公開されています。問題の著作権はセンターにあるので、このアプリには入れていません。PDFを開いて解き、点数をここに記録してください。</p><a class="btn" href="https://www.gyosei-shiken.or.jp/" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">行政書士試験研究センターを開く</a></div>
   <div class="box"><h2>過去問・模試の記録</h2><p class="note">点数を入れると、合格基準（法令等122点・基礎知識24点・合計180点）を満たしているか自動で判定します。</p><button class="btn primary" data-knew>＋ 記録する</button></div>
   <div class="list" id="k-list"></div>
@@ -786,7 +787,7 @@ function kScore(k){const ta=(+k.ta||0)*4,mu=(+k.mu||0)*2,ki=(k.ki||[]).reduce((a
   return{ta,mu,ki,ho,ki2,all,ok:ho>=122&&ki2>=24&&all>=180}}
 function kRow(k){const s=kScore(k);return `<div class="item" data-kv="${esc(k.id)}" role="button" tabindex="0"><div class="row" style="justify-content:space-between"><span class="t">${esc(k.name||'記録')}</span><span class="${s.ok?'pass':'fail'}">${s.ok?'合格ライン':'あと'+Math.max(0,180-s.all)+'点'}</span></div>
   <div class="meta">${esc((k.date||'').replace(/-/g,'/'))}　合計 <b>${s.all}</b>/300　法令等 ${s.ho}/244　基礎知識 ${s.ki2}/56</div></div>`}
-function renderKako(){const ks=list('k').sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('k-list').innerHTML=ks.length?ks.map(kRow).join(''):'<div class="empty">まだ記録がありません。</div>'}
+function renderKako(){renderMk();const ks=list('k').sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('k-list').innerHTML=ks.length?ks.map(kRow).join(''):'<div class="empty">まだ記録がありません。</div>'}
 const YEARS=['令和7年度','令和6年度','令和5年度','令和4年度','令和3年度','令和2年度','令和元年度','平成30年度','平成29年度','平成28年度','平成27年度','模試・その他'];
 function kForm(k){const n=!k;k=k||{id:'k_'+uid(),kind:'k',name:YEARS[0],date:today(),ta:'',mu:'',ki:['','',''],ki2:'',memo:''};
   const num=(id,v,max,l)=>`<label>${l}<input id="${id}" type="number" inputmode="numeric" min="0" max="${max}" value="${esc(v)}"></label>`;
@@ -905,6 +906,57 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ai-trial]'
   aiPost('/trial',{}).then(d=>{aiSetCode(d.code);aiSt.t=0;toast('お試しを始めました。記述の答え合わせで「AIで採点する」を押してください');renderAiSet(true)},er=>{b.disabled=false;b.textContent='1週間ためす（無料・カード登録なし）';toast(aiMsg(er))})});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-ai-save]'))return;const c=$('ai-c').value.trim().toUpperCase();aiSetCode(c);toast(c?'購入コードを保存しました':'購入コードを消しました');aiSt.t=0;document.activeElement.blur();renderAiSet(true)});
 (()=>{try{const u=new URL(location.href),c=u.searchParams.get('code');if(c){aiSetCode(c.trim().toUpperCase());u.searchParams.delete('code');history.replaceState(null,'',u.pathname+u.search+u.hash);setTimeout(()=>toast('購入コードを入れました。記述の答え合わせでAI採点が使えます'),800)}}catch(e){}})();
+
+/* ---------- ミニ模試 ---------- */
+const MK_MIN=60,MK_PASS=84;let MK=null,MKT=null;
+const mkMix=(a,n)=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).slice(0,n).map(x=>x[1]);
+const mkTime=ms=>{ms=Math.max(0,ms);const m=Math.floor(ms/60000),t=Math.floor(ms%60000/1000);return m+':'+String(t).padStart(2,'0')};
+function renderMk(){const el=$('mk-box');if(!el)return;const hs=list('mk').sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,5);
+  el.innerHTML=(MK?`<button class="btn primary" data-mk-go>続きから解く（${MK.i+1}問目・残り${mkTime(MK.end-Date.now())}）</button><button class="btn" data-mk-quit>この模試をやめる</button>`:'<button class="btn primary" data-mk-new>ミニ模試を始める</button>')
+    +(hs.length?'<div class="list">'+hs.map(h=>`<div class="item"><div class="row" style="justify-content:space-between"><span class="meta">${esc(h.d.replace(/-/g,'/'))}</span><span class="chip ${h.total>=MK_PASS?'s':''}">${h.total>=MK_PASS?'合格ライン':'あと'+(MK_PASS-h.total)+'点'}</span></div><div><b style="font-size:1.3rem">${h.total}</b> / 140点　<span class="meta">五肢 ${h.m}・○× ${h.q}・記述 ${h.w}</span></div></div>`).join('')+'</div>':'')}
+function mkStart(){const by=(a,sj,n)=>mkMix(a.filter(x=>x.subject===sj&&x.base!==0),n);
+  const M=MALL(),Q=QALL(),W=WALL();
+  const its=[...[...by(M,'行政法',8),...by(M,'憲法',2)].map(x=>({t:'m',x,ord:mkMix([0,1,2,3,4],5)})),
+    ...[['行政法',8],['民法',6],['憲法',2],['商法・会社法',2],['基礎法学',1],['基礎知識',1]].flatMap(([sj,n])=>by(Q,sj,n)).map(x=>({t:'q',x})),
+    ...[...by(W,'行政法',1),...by(W,'民法',2)].map(x=>({t:'w',x}))];
+  MK={its,i:0,a:[],end:Date.now()+MK_MIN*60000};mkShow()}
+function mkTick(){clearInterval(MKT);MKT=setInterval(()=>{if(!MK){clearInterval(MKT);return}const el=document.getElementById('mk-t');if(el)el.textContent='残り '+mkTime(MK.end-Date.now());if(Date.now()>=MK.end){clearInterval(MKT);toast('時間になりました');mkEnd()}},1000)}
+const MK_PART={m:'五肢択一',q:'○×',w:'記述'};
+function mkShow(){const it=MK.its[MK.i],x=it.x,n=MK.its.length;
+  let h=`<div class="row" style="justify-content:space-between"><span class="meta">${MK.i+1} / ${n}　${MK_PART[it.t]}</span><b id="mk-t">残り ${mkTime(MK.end-Date.now())}</b></div><div class="box"><div class="body">${esc(x.text)}</div></div>`;
+  if(it.t==='m')h+='<div class="mc">'+it.ord.map((k,j)=>`<button class="btn" data-mk="${j}"><span class="n">${j+1}</span>${esc(x.opts[k][0])}</button>`).join('')+'</div>';
+  if(it.t==='q')h+='<div class="ox"><button class="btn" data-mk="1" aria-label="正しい">○</button><button class="btn" data-mk="0" aria-label="誤り">×</button></div>';
+  if(it.t==='w')h+=`<textarea id="mk-in" style="min-height:110px" placeholder="40字程度で書く"></textarea><div class="cnt" id="mk-c"></div><button class="btn primary" data-mk="w">${MK.i+1<n?'次へ':'解き終わる'}</button>`;
+  h+='<button class="btn" data-x="close">中断する（あとで続きから）</button>';
+  const sh=sheet(h,{},()=>{renderMk()});mkTick();
+  const ta=sh.querySelector('#mk-in');if(ta){const c=sh.querySelector('#mk-c'),u=()=>{const k=jlen(ta.value);c.textContent=k+'字（目安40字・45字まで）';c.className='cnt'+(k>45?' over':'')};ta.oninput=u;u()}
+  sh.onclick=e=>{const b=e.target.closest('[data-mk]');if(!b)return;const v=b.dataset.mk;MK.a[MK.i]=v==='w'?ta.value:+v;MK.i++;if(MK.i>=n)mkEnd();else mkShow()}}
+function mkEnd(){clearInterval(MKT);if(!MK)return;const R=MK;MK=null;let pm=0,pq=0;const ng=[];
+  R.its.forEach((it,i)=>{const a=R.a[i],x=it.x;
+    if(it.t==='m'){const ok=a!=null&&x.opts[it.ord[a]][1]===1;if(ok)pm+=4;else ng.push(it);const r=mRes(x.id)||{id:'mr_'+x.id,kind:'mr',c:0,w:0};if(a!=null)put({...r,c:(r.c||0)+(ok?1:0),w:(r.w||0)+(ok?0:1),last:ok?1:0,d:today()})}
+    if(it.t==='q'){const ok=a===x.ans;if(ok)pq+=2;else ng.push(it);const r=qRes(x.id)||{id:'r_'+x.id,kind:'r',c:0,w:0};if(a!=null)put({...r,c:(r.c||0)+(ok?1:0),w:(r.w||0)+(ok?0:1),last:ok?1:0,d:today()})}});
+  const ws=R.its.map((it,i)=>({it,a:R.a[i]||''})).filter(o=>o.it.t==='w').map(o=>{const t=nz(o.a),k=o.it.x.kws,hit=k.filter(z=>t.includes(nz(z)));return {...o,hit,sc:k.length?Math.round(hit.length/k.length*20):0}});
+  const sumW=()=>ws.reduce((p,o)=>p+o.sc,0),tot=()=>pm+pq+sumW();
+  const canAI=AI_URL&&aiCode();
+  const h=`<h2>ミニ模試の結果</h2><div class="box"><div style="font-size:2rem;font-weight:700" id="mk-tot">${tot()} <small style="font-size:1rem">/ 140点</small></div><p class="meta" id="mk-pass" style="margin:0"></p>
+    <p class="note" style="margin:0">五肢択一 ${pm}/40点・○× ${pq}/40点・記述 <span id="mk-w">${sumW()}</span>/60点</p></div>
+    <h3>記述の採点</h3><p class="note">キーワードからの目安を入れてあります。模範解答と見比べて直してください。</p>
+    ${ws.map((o,j)=>`<div class="box"><div class="meta">${esc(o.it.x.subject)}</div><div class="body" style="font-size:.9rem">${esc(o.it.x.text)}</div><div class="meta">あなたの答え（${jlen(o.a)}字）</div><div class="body">${esc(o.a)||'（未記入）'}</div><div class="meta">模範解答</div><div class="model">${esc(o.it.x.model)}</div>
+      <div class="kwl">${o.it.x.kws.map(k=>`<span class="${o.hit.includes(k)?'hit':'miss'}">${o.hit.includes(k)?'✓':'✗'} ${esc(k)}</span>`).join('')}</div>
+      ${canAI&&o.a.trim()?`<button class="btn" data-mkai="${j}">AIで採点する</button><div id="mkai-${j}"></div>`:''}
+      <label>点数（20点満点）<input type="number" inputmode="numeric" min="0" max="20" value="${o.sc}" data-mkw="${j}"></label></div>`).join('')}
+    ${ng.length?`<details><summary><b>まちがえた問題（${ng.length}問）</b></summary><div class="list">${ng.map(it=>{const x=it.x;if(it.t==='q')return `<div class="item"><div>${esc(x.text)}</div><div class="meta">答え：${x.ans?'○':'×'}</div>${x.exp?`<div class="note">${esc(x.exp)}</div>`:''}</div>`;const k=x.opts.findIndex(o=>o[1]);return `<div class="item"><div>${esc(x.text)}</div><div class="meta">答え：${esc(x.opts[k][0])}</div><div class="note">${esc(x.opts[k][2])}</div></div>`}).join('')}</div></details>`:''}
+    <button class="btn primary" data-mk-save>記録して閉じる</button>`;
+  let saved=false;const save=()=>{if(saved)return;saved=true;put({id:'mk_'+uid(),kind:'mk',t:Date.now(),d:today(),m:pm,q:pq,w:sumW(),total:tot()})};
+  const sh=sheet(h,{},()=>{save();renderMk()});
+  const upd=()=>{const t=tot();sh.querySelector('#mk-tot').firstChild.textContent=t+' ';sh.querySelector('#mk-w').textContent=sumW();sh.querySelector('#mk-pass').textContent=t>=MK_PASS?'合格の目安（84点）をこえています！':'合格の目安（84点）まで あと'+(MK_PASS-t)+'点'};upd();
+  sh.addEventListener('input',e=>{const j=e.target.dataset.mkw;if(j==null)return;ws[j].sc=Math.max(0,Math.min(20,Math.round(+e.target.value||0)));upd()});
+  sh.addEventListener('click',e=>{const b=e.target.closest('[data-mkai]');if(b){const j=+b.dataset.mkai,o=ws[j],out=sh.querySelector('#mkai-'+j);b.disabled=true;b.textContent='採点しています…';
+      aiPost('/grade',{code:aiCode(),subject:o.it.x.subject,question:o.it.x.text,model:o.it.x.model,kws:o.it.x.kws,answer:o.a}).then(d=>{b.remove();o.sc=d.score;sh.querySelector(`[data-mkw="${j}"]`).value=d.score;upd();
+        out.innerHTML=`<div class="ai"><div><span class="sc">${d.score}</span> 点 <span class="meta">AI採点（今日の残り ${d.left}回）</span></div>${d.good?`<div><b>よかった点</b>　${esc(d.good)}</div>`:''}${d.missing?`<div><b>足りない点</b>　${esc(d.missing)}</div>`:''}${d.tip?`<div class="meta">${esc(d.tip)}</div>`:''}</div>`},er=>{b.disabled=false;b.textContent='AIで採点する';out.innerHTML=`<p class="note" style="color:var(--ng)">${esc(aiMsg(er))}</p>`});return}
+    if(e.target.closest('[data-mk-save]')){save();toast('記録しました');closeSheet()}});
+  renderMk()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-mk-new]'))mkStart();else if(e.target.closest('[data-mk-go]')&&MK)mkShow();else if(e.target.closest('[data-mk-quit]')){MK=null;clearInterval(MKT);renderMk()}});
 
 /* ---------- 記述（40字） ---------- */
 const WALL=()=>[...WB.map((w,i)=>({id:'w'+String(i+1).padStart(3,'0'),subject:w[0],text:w[1],model:w[2],kws:w[3],exp:(WEXP[i]||[])[0]||w[4]||'',fig:(WEXP[i]||[])[1]||'',base:1})),...list('w')];
