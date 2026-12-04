@@ -87,6 +87,10 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700;box-shadow:
 .mc .why{display:block;font-size:.88rem;color:var(--muted);margin-top:4px;padding-top:4px;border-top:1px dashed var(--line)}
 .blank{display:inline-block;border-bottom:2px solid var(--ac);color:var(--ac);padding:0 2px;margin:0 1px;white-space:nowrap}.blank.ok{color:var(--ok);border-color:var(--ok)}.blank.ng{color:var(--ng);border-color:var(--ng)}
 .tsel{display:grid;grid-template-columns:2.2em 1fr;gap:8px;align-items:center}.tsel b{font-size:1.1rem;text-align:center;color:var(--ac)}
+.stst .stat b{font-size:1.1rem;white-space:nowrap}.stst .stat{padding:10px 4px}
+.stbig{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.stbig b{font-size:2rem;color:var(--ac);line-height:1.1}
+.tmr{font-size:2.2rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ac);text-align:center}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:120px}.bars div{display:grid;grid-template-rows:1fr auto auto;gap:2px;height:100%;text-align:center}.bars i{align-self:end;display:block;background:var(--ac);border-radius:6px 6px 2px 2px;min-height:2px}.bars i.z{background:var(--line)}.bars span{font-size:.72rem;color:var(--muted);white-space:nowrap}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -96,6 +100,7 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700;box-shadow:
 
 <section id="v-today" class="view">
   <div class="box" id="count"></div>
+  <div class="box"><h2>今日の勉強時間</h2><div id="t-st"></div></div>
   <div class="box"><h2>一問一答</h2><div class="stats" id="t-q"></div><div class="row"><button class="btn primary wide" data-qstart="rand">10問とく</button><button class="btn wide" data-qstart="wrong">間違えた問題</button></div></div>
   <div class="box"><h2>今日の暗記カード</h2><div class="stats" id="t-stats"></div><button class="btn primary" data-review>復習を始める</button></div>
   <div class="box"><h2>過去問の最新</h2><div id="t-last"></div></div>
@@ -144,6 +149,7 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700;box-shadow:
 </section>
 
 <section id="v-kako" class="view" hidden>
+  <div class="box"><h2>勉強時間</h2><div id="st-box"></div></div>
   <div class="box"><h2>ミニ模試（60分）</h2><p class="note">本番の形に近い30問を、時間を計って解きます。<br>五肢択一10問（各4点）・○×16問（各2点）・多肢選択1問（8点）・記述3問（各20点）＝140点満点。6割（84点）が合格の目安です。</p><div id="mk-box"></div></div>
   <div class="box"><h2>過去問を手に入れる</h2><p class="note">本試験の問題と正解は、行政書士試験研究センターのサイトでPDFが公開されています。問題の著作権はセンターにあるので、このアプリには入れていません。PDFを開いて解き、点数をここに記録してください。</p><a class="btn" href="https://www.gyosei-shiken.or.jp/" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">行政書士試験研究センターを開く</a></div>
   <div class="box"><h2>過去問・模試の記録</h2><p class="note">点数を入れると、合格基準（法令等122点・基礎知識24点・合計180点）を満たしているか自動で判定します。</p><button class="btn primary" data-knew>＋ 記録する</button></div>
@@ -1101,7 +1107,7 @@ function grade(c,g){const s=c.srs||{iv:0,ef:2.5,n:0};let{iv,ef,n}=s;
 const lvText=c=>!c.srs?'新規':c.srs.iv>=21?'定着':c.srs.iv>=7?'覚えかけ':'練習中';
 
 /* ---------- 画面：今日 ---------- */
-function renderToday(){const d=examDate(),n=daysTo(d);
+function renderToday(){renderStToday();const d=examDate(),n=daysTo(d);
   $('count').innerHTML=`<div class="meta">${d===DEF_DATE&&!S().date?'令和9年度 行政書士試験（予想）':'目標の試験日'}　${d.replace(/-/g,'/')}</div><div class="days">${n>0?`<span>あと</span><b>${n}</b><span>日</span>`:n===0?'<b>当日</b>':`<b>${-n}</b><span>日経過</span>`}</div>`;
   $('t-q').innerHTML=qStats(QALL());
   const cs=list('c');$('t-stats').innerHTML=`<div class="stat"><b>${cs.filter(due).length}</b><span>今日の復習</span></div><div class="stat"><b>${cs.length}</b><span>カード</span></div><div class="stat"><b>${cs.filter(c=>c.srs&&c.srs.iv>=21).length}</b><span>定着</span></div>`;
@@ -1168,7 +1174,7 @@ function kScore(k){const ta=(+k.ta||0)*4,mu=(+k.mu||0)*2,ki=(k.ki||[]).reduce((a
   return{ta,mu,ki,ho,ki2,all,ok:ho>=122&&ki2>=24&&all>=180}}
 function kRow(k){const s=kScore(k);return `<div class="item" data-kv="${esc(k.id)}" role="button" tabindex="0"><div class="row" style="justify-content:space-between"><span class="t">${esc(k.name||'記録')}</span><span class="${s.ok?'pass':'fail'}">${s.ok?'合格ライン':'あと'+Math.max(0,180-s.all)+'点'}</span></div>
   <div class="meta">${esc((k.date||'').replace(/-/g,'/'))}　合計 <b>${s.all}</b>/300　法令等 ${s.ho}/244　基礎知識 ${s.ki2}/56</div></div>`}
-function renderKako(){renderMk();const ks=list('k').sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('k-list').innerHTML=ks.length?ks.map(kRow).join(''):'<div class="empty">まだ記録がありません。</div>'}
+function renderKako(){renderSt();renderMk();const ks=list('k').sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('k-list').innerHTML=ks.length?ks.map(kRow).join(''):'<div class="empty">まだ記録がありません。</div>'}
 const YEARS=['令和7年度','令和6年度','令和5年度','令和4年度','令和3年度','令和2年度','令和元年度','平成30年度','平成29年度','平成28年度','平成27年度','模試・その他'];
 function kForm(k){const n=!k;k=k||{id:'k_'+uid(),kind:'k',name:YEARS[0],date:today(),ta:'',mu:'',ki:['','',''],ki2:'',memo:''};
   const num=(id,v,max,l)=>`<label>${l}<input id="${id}" type="number" inputmode="numeric" min="0" max="${max}" value="${esc(v)}"></label>`;
@@ -1368,6 +1374,45 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ai-trial]'
   aiPost('/trial',{}).then(d=>{aiSetCode(d.code);aiSt.t=0;toast('お試しを始めました。記述の答え合わせで「AIで採点する」を押してください');renderAiSet(true)},er=>{b.disabled=false;b.textContent='1週間ためす（無料・カード登録なし）';toast(aiMsg(er))})});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-ai-save]'))return;const c=$('ai-c').value.trim().toUpperCase();aiSetCode(c);toast(c?'購入コードを保存しました':'購入コードを消しました');aiSt.t=0;document.activeElement.blur();renderAiSet(true)});
 (()=>{try{const u=new URL(location.href),c=u.searchParams.get('code');if(c){aiSetCode(c.trim().toUpperCase());u.searchParams.delete('code');history.replaceState(null,'',u.pathname+u.search+u.hash);setTimeout(()=>toast('購入コードを入れました。記述の答え合わせでAI採点が使えます'),800)}}catch(e){}})();
+
+/* ---------- 勉強時間 ---------- */
+const TMK='gyosei_timer';
+const tmGet=()=>{try{return JSON.parse(localStorage.getItem(TMK)||'null')}catch(e){return null}};
+const tmSet=v=>{try{v?localStorage.setItem(TMK,JSON.stringify(v)):localStorage.removeItem(TMK)}catch(e){}};
+const hm=m=>{m=Math.round(m||0);const h=Math.floor(m/60),r=m%60;return h?`${h}時間${r?r+'分':''}`:`${r}分`};
+const dStr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const stAll=()=>list('st');
+const stSum=f=>stAll().filter(f).reduce((a,x)=>a+(+x.min||0),0);
+function stWeek(){const t=new Date(today()+'T00:00:00'),day=(t.getDay()+6)%7,mon=new Date(t);mon.setDate(t.getDate()-day);return dStr(mon)}
+let STI=null;
+function stTick(){clearInterval(STI);if(!tmGet())return;STI=setInterval(()=>{const a=document.getElementById('st-tm'),b=document.getElementById('t-tm');if(!a&&!b||!tmGet()){clearInterval(STI);return}const v=tmTimeText();if(a)a.textContent=v;if(b)b.textContent=v},1000)}
+function tmTimeText(){const tm=tmGet();if(!tm)return '';const ms=Date.now()-tm.start,m=Math.floor(ms/60000),h=Math.floor(m/60);return (h?h+':'+String(m%60).padStart(2,'0'):m)+':'+String(Math.floor(ms%60000/1000)).padStart(2,'0')}
+function tmStart(){tmSet({start:Date.now(),subject:''});toast('タイマーを始めました');render();stTick()}
+function tmStop(){const tm=tmGet();if(!tm)return;const min=Math.max(1,Math.round((Date.now()-tm.start)/60000));tmSet(null);clearInterval(STI);stForm({id:'st_'+uid(),kind:'st',date:dStr(new Date(tm.start)),min,subject:tm.subject||'',memo:''},true)}
+function renderStToday(){const el=$('t-st');if(!el)return;const tm=tmGet(),td=stSum(x=>x.date===today()),wk=stSum(x=>x.date>=stWeek());
+  el.innerHTML=`<div class="stbig"><b>${hm(td)}</b><span class="meta">今週 ${hm(wk)}</span></div>${tm?`<div class="tmr" id="t-tm">${tmTimeText()}</div><button class="btn primary" data-tm-stop>タイマーを止めて記録</button>`:'<div class="row"><button class="btn primary wide" data-tm-start>タイマーを始める</button><button class="btn wide" data-st-new>手で記録</button></div>'}`;if(tm)stTick()}
+function renderSt(){const el=$('st-box');if(!el)return;const tm=tmGet(),all=stAll(),td=stSum(x=>x.date===today()),wk=stSum(x=>x.date>=stWeek()),tot=all.reduce((a,x)=>a+(+x.min||0),0);
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(today()+'T00:00:00');d.setDate(d.getDate()-6+i);const k=dStr(d);return {k,lb:(d.getMonth()+1)+'/'+d.getDate(),m:stSum(x=>x.date===k)}}),mx=Math.max(60,...days.map(d=>d.m));
+  const subj={};all.forEach(x=>{const k=x.subject||'科目なし';subj[k]=(subj[k]||0)+(+x.min||0)});
+  const recent=all.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.t||0)-(a.t||0)).slice(0,10);
+  el.innerHTML=`<div class="stats stst"><div class="stat"><b>${hm(td)}</b><span>今日</span></div><div class="stat"><b>${hm(wk)}</b><span>今週</span></div><div class="stat"><b>${hm(tot)}</b><span>合計</span></div></div>
+    ${tm?`<div class="tmr" id="st-tm">${tmTimeText()}</div><button class="btn primary" data-tm-stop>タイマーを止めて記録</button>`:'<div class="row"><button class="btn primary wide" data-tm-start>タイマーを始める</button><button class="btn wide" data-st-new>手で記録</button></div>'}
+    <div><div class="meta">最近7日</div><div class="bars" role="img" aria-label="最近7日の勉強時間">${days.map(d=>`<div><i class="${d.m?'':'z'}" style="height:${Math.max(2,Math.round(d.m/mx*100))}%"></i><span>${d.m?Math.floor(d.m/60)+':'+String(d.m%60).padStart(2,'0'):'-'}</span><span>${d.lb}</span></div>`).join('')}</div></div>
+    ${Object.keys(subj).length?`<div class="meta">科目別（合計）：${Object.entries(subj).sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc(k)+' '+hm(v)).join('・')}</div>`:''}
+    ${recent.length?'<details><summary class="meta">最近の記録（押すと直せます）</summary><div class="list">'+recent.map(x=>`<div class="item" data-st-e="${esc(x.id)}" role="button" tabindex="0"><div class="row" style="justify-content:space-between"><span class="meta">${esc(x.date.replace(/-/g,'/'))}${x.subject?'　'+esc(x.subject):''}</span><b>${hm(x.min)}</b></div>${x.memo?`<div class="note">${esc(x.memo)}</div>`:''}</div>`).join('')+'</div></details>':'<p class="note" style="margin:0">タイマーで計るか、「手で記録」で入れてください。</p>'}`;
+  if(tm)stTick()}
+function stForm(x,fromTimer){const n=!x||fromTimer;x=x||{id:'st_'+uid(),kind:'st',date:today(),min:60,subject:'',memo:''};const h=Math.floor(x.min/60),m=x.min%60;
+  const sh=sheet(`<h2>${fromTimer?'勉強時間を記録':n?'勉強時間を手で記録':'記録を直す'}</h2>
+    <label>日付<input type="date" id="st-d" value="${esc(x.date)}"></label>
+    <div class="grid2"><label>時間<input type="number" inputmode="numeric" min="0" max="24" id="st-h" value="${h}"></label><label>分<input type="number" inputmode="numeric" min="0" max="59" id="st-m" value="${m}"></label></div>
+    <label>科目（なくてもOK）<select id="st-s"><option value="">選ばない</option>${SUBJ.map(v=>`<option${v===x.subject?' selected':''}>${v}</option>`).join('')}</select></label>
+    <label>メモ（なくてもOK）<input id="st-me" value="${esc(x.memo||'')}" placeholder="例：行政法の過去問、記述3問"></label>
+    <div class="row">${n?'':'<button class="btn" data-x="del">削除</button>'}<button class="btn wide" data-x="close">${fromTimer?'記録しない':'やめる'}</button><button class="btn primary wide" data-x="save">記録する</button></div>`,{
+    save:()=>{const min=(+sh.querySelector('#st-h').value||0)*60+(+sh.querySelector('#st-m').value||0);if(min<=0){toast('時間を入れてください');return false}
+      put({...x,date:sh.querySelector('#st-d').value||today(),min,subject:sh.querySelector('#st-s').value,memo:sh.querySelector('#st-me').value.trim(),t:x.t||Date.now()});toast(hm(min)+'を記録しました')},
+    del:()=>{if(sh.dataset.sure){del(x.id);toast('削除しました')}else{sh.dataset.sure=1;toast('もう一度「削除」を押すと消えます');return false}}})}
+document.addEventListener('click',e=>{if(e.target.closest('[data-tm-start]')){tmStart();return}if(e.target.closest('[data-tm-stop]')){tmStop();return}if(e.target.closest('[data-st-new]')){stForm();return}
+  const se=e.target.closest('[data-st-e]');if(se){const x=items.get(se.dataset.stE);if(x)stForm(x)}});
 
 /* ---------- ミニ模試 ---------- */
 const MK_MIN=60,MK_PASS=84;let MK=null,MKT=null;
