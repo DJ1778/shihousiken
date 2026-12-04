@@ -1,0 +1,15 @@
+name = "gyosei-ai"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# `npx wrangler kv namespace create LIC` で出てきた id をここに貼る
+kv_namespaces = [
+  { binding = "LIC", id = "ここにKVのid" }
+]
+
+[vars]
+ALLOWED_ORIGINS = "https://dj1778.github.io"
+MODEL = "claude-haiku-5-5"
+DAILY_LIMIT = "20"
+VALID_UNTIL = "2027-11-30"
+APP_URL = "https://dj1778.github.io/shihousiken/gyosei/"
