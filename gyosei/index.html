@@ -173,12 +173,18 @@ nav.tabs button[aria-current="page"]{color:var(--fg);box-shadow:inset 0 3px 0 va
  .toast{bottom:32px}
  .foot{grid-column:1/-1}
 }
+header.top h1{white-space:nowrap}header.top .row{flex-wrap:nowrap}
+@media (max-width:600px){.store{display:none}#acct{padding:6px 10px;font-size:.85rem}#acct .lg{display:none}}
+.sheet a{color:var(--fg)}
+.auth-tabs{margin-bottom:4px}
+.pwrow{position:relative}.pwrow input{padding-right:64px}.pwrow button{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:32px;padding:4px 8px;font-size:.8rem;font-weight:400;border-color:var(--line)}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="topbar"><div class="inner">
-<header class="top"><h1><span class="logo" aria-hidden="true"></span>行政書士 学習帳</h1><div class="row"><span class="store" id="store">このブラウザに保存</span><button class="btn sm" data-tab="set" aria-label="設定">設定</button></div></header>
+<header class="top"><h1><span class="logo" aria-hidden="true"></span>行政書士 学習帳</h1><div class="row"><span class="store" id="store">このブラウザに保存</span><button class="btn sm primary" data-acct id="acct"><span class="lg">会員登録・</span>ログイン</button><button class="btn sm" data-tab="set" aria-label="設定">設定</button></div></header>
 <nav class="tabs" aria-label="画面">
   <button data-tab="today">今日</button><button data-tab="q">問題</button><button data-tab="w">記述</button><button data-tab="cards">カード</button><button data-tab="kako">記録</button>
 </nav>
@@ -1174,7 +1180,47 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('[data-fb-in]')){try{const fb=await fbLoad(),a=fb.auth(),pv=new fb.auth.GoogleAuthProvider();
     try{await a.signInWithPopup(pv);toast('ログインしました')}catch(er){if(/popup-blocked|operation-not-supported|cancelled-popup/.test(er.code||''))a.signInWithRedirect(pv);else if(!/popup-closed/.test(er.code||''))toast('ログインできませんでした（'+(er.code||'エラー')+'）')}}catch(er){toast('通信できませんでした')}}
   if(e.target.closest('[data-fb-out]')){try{await firebase.auth().signOut();toast('ログアウトしました')}catch(er){}}
+  if(e.target.closest('[data-acct]')){if(fbUser)go('set');else acctSheet('new');return}
+  if(e.target.closest('[data-acct-verify]')){try{await fbUser.sendEmailVerification();toast('確認メールを送りました')}catch(er){toast(authMsg(er))}}
+  if(e.target.closest('[data-acct-reset]')){try{await firebase.auth().sendPasswordResetEmail(fbUser.email);toast('パスワードを変えるためのメールを送りました')}catch(er){toast(authMsg(er))}}
 });
+/* ---------- 会員登録・ログイン（メールアドレス／Google） ---------- */
+const isPw=()=>!!(fbUser&&fbUser.providerData&&fbUser.providerData.some(p=>p&&p.providerId==='password'));
+const AUTH_ERR={'auth/email-already-in-use':'このメールアドレスはもう登録されています。「ログイン」から入ってください。','auth/invalid-email':'メールアドレスの形が正しくありません。','auth/weak-password':'パスワードは8文字以上にしてください。','auth/wrong-password':'メールアドレスかパスワードが違います。','auth/invalid-credential':'メールアドレスかパスワードが違います。','auth/invalid-login-credentials':'メールアドレスかパスワードが違います。','auth/user-not-found':'このメールアドレスは登録されていません。','auth/too-many-requests':'何度も失敗したため、しばらく使えません。時間をおいてください。','auth/network-request-failed':'通信できませんでした。電波のよいところでもう一度ためしてください。','auth/operation-not-allowed':'今はこの方法で登録できません（運営者の設定が必要です）。','auth/missing-password':'パスワードを入れてください。'};
+const authMsg=e=>AUTH_ERR[e&&e.code]||('うまくいきませんでした（'+(e&&e.code||'エラー')+'）');
+setTimeout(()=>{try{renderAcct()}catch(e){}},0);
+function renderAcct(){const b=$('acct');if(!b)return;const inC=!!(window.claude&&window.claude.use);b.hidden=!FB||inC;b.innerHTML=fbUser?'マイページ':'<span class="lg">会員登録・</span>ログイン';b.classList.toggle('primary',!fbUser)}
+function acctSheet(m){const isNew=m==='new';
+  const sh=sheet(`<div class="seg full auth-tabs" role="group" aria-label="登録かログインか"><button data-am="new" aria-pressed="${isNew}">新規会員登録</button><button data-am="in" aria-pressed="${!isNew}">ログイン</button></div>
+    <h2>${isNew?'会員登録（無料）':'ログイン'}</h2>
+    ${isNew?'<p class="note" style="margin:0">登録すると、スマホとパソコンで同じデータが使えます。購入したAI採点も、ログインすればどの端末でも使えます。</p>':''}
+    <form id="af" style="display:grid;gap:10px" novalidate>
+      <label>メールアドレス<input type="email" id="a-em" autocomplete="email" inputmode="email" required></label>
+      <label>パスワード${isNew?'（8文字以上）':''}<span class="pwrow"><input type="password" id="a-pw" autocomplete="${isNew?'new-password':'current-password'}" required><button type="button" class="btn" data-pwshow>表示</button></span></label>
+      ${isNew?'<label>パスワード（もう一度）<input type="password" id="a-pw2" autocomplete="new-password" required></label><label style="display:flex;gap:8px;align-items:flex-start;color:var(--fg)"><input type="checkbox" id="a-ok" style="width:auto;min-height:0;margin-top:4px"><span><a href="tokusho.html" target="_blank" rel="noopener">特定商取引法に基づく表記・AI採点について</a>を読んで同意します</span></label>':''}
+      <p class="note" id="a-msg" style="margin:0;color:var(--red)" role="alert"></p>
+      <button class="btn primary" type="submit">${isNew?'登録する':'ログインする'}</button>
+    </form>
+    ${isNew?'':'<button class="btn" data-pwforgot>パスワードを忘れたとき</button>'}
+    <div class="or">または</div>
+    <button class="btn" data-gin>Googleアカウントで${isNew?'登録':'ログイン'}</button>
+    <button class="btn" data-x="close">閉じる</button>`);
+  const msg=t=>{sh.querySelector('#a-msg').textContent=t};
+  sh.addEventListener('click',async e=>{const am=e.target.closest('[data-am]');if(am){acctSheet(am.dataset.am);return}
+    if(e.target.closest('[data-pwshow]')){const i=sh.querySelector('#a-pw');i.type=i.type==='password'?'text':'password';e.target.textContent=i.type==='password'?'表示':'隠す';return}
+    if(e.target.closest('[data-gin]')){closeSheet();gIn();return}
+    if(e.target.closest('[data-pwforgot]')){const em=sh.querySelector('#a-em').value.trim();if(!em){msg('メールアドレスを入れてから押してください。');return}
+      try{const fb=await fbLoad();await fb.auth().sendPasswordResetEmail(em);msg('');toast('パスワードを決め直すためのメールを送りました')}catch(er){msg(authMsg(er))}}});
+  sh.querySelector('#af').addEventListener('submit',async e=>{e.preventDefault();const em=sh.querySelector('#a-em').value.trim(),pw=sh.querySelector('#a-pw').value;
+    if(!em){msg('メールアドレスを入れてください。');return}
+    if(isNew){if(pw.length<8){msg('パスワードは8文字以上にしてください。');return}if(pw!==sh.querySelector('#a-pw2').value){msg('2つのパスワードが同じではありません。');return}if(!sh.querySelector('#a-ok').checked){msg('表記を読んで、同意にチェックを入れてください。');return}}
+    const bt=sh.querySelector('[type=submit]');bt.disabled=true;bt.textContent='お待ちください…';
+    try{const fb=await fbLoad(),a=fb.auth();
+      if(isNew){const r=await a.createUserWithEmailAndPassword(em,pw);try{await r.user.sendEmailVerification()}catch(_){}closeSheet();toast('登録しました。確認メールを送ったので、届いたメールのリンクを押してください')}
+      else{await a.signInWithEmailAndPassword(em,pw);closeSheet();toast('ログインしました')}}
+    catch(er){bt.disabled=false;bt.textContent=isNew?'登録する':'ログインする';msg(er&&er.code?authMsg(er):'通信できませんでした。')}})}
+async function gIn(){try{const fb=await fbLoad(),a=fb.auth(),pv=new fb.auth.GoogleAuthProvider();
+    try{await a.signInWithPopup(pv);toast('ログインしました')}catch(er){if(/popup-blocked|operation-not-supported|cancelled-popup/.test(er.code||''))a.signInWithRedirect(pv);else if(!/popup-closed/.test(er.code||''))toast(authMsg(er))}}catch(er){toast('通信できませんでした')}}
 
 /* ---------- 設定（試験日は同期する） ---------- */
 const DEF_DATE='2027-11-14';
@@ -1444,14 +1490,14 @@ async function aiSample(b){const kws=(b.kws||[]).join('、')||'（なし）';
   let v;try{v=await SAMPLE.json(prompt,{modelTier:'quick'})}catch(e){throw Object.assign(new Error(e&&e.code||'ai'),{code:e&&e.code||'ai'})}
   if(typeof v==='string'){try{v=JSON.parse(v.match(/\{[\s\S]*\}/)[0])}catch(e){throw Object.assign(new Error('ai'),{code:'ai'})}}
   return {score:Math.max(0,Math.min(20,Math.round(+v.score||0))),good:String(v.good||'').slice(0,120),missing:String(v.missing||'').slice(0,160),tip:String(v.tip||'').slice(0,120)}}
-const aiCode=()=>{if(SAMPLE)return 'claude';try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
-function aiSetCode(c){try{c?localStorage.setItem(AIK,c):localStorage.removeItem(AIK)}catch(e){}}
+const aiCode=()=>{if(SAMPLE)return 'claude';let c='';try{c=localStorage.getItem(AIK)||''}catch(e){}return c||(fbUser&&S().aiCode)||''};
+function aiSetCode(c){try{c?localStorage.setItem(AIK,c):localStorage.removeItem(AIK)}catch(e){}if(fbUser&&(S().aiCode||'')!==c){const st={...S(),id:'settings',kind:'s'};if(c)st.aiCode=c;else delete st.aiCode;put(st)}}
 const AI_ERR={bad_code:'購入コードが違います。設定で確かめてください。',expired:'購入コードの期限が切れています。',trial_used:'お試しは、同じ通信環境から1日1回までです。',not_granted:'Claudeの利用が許可されませんでした。もう一度押すと確認が出ます。',rate_limited:'利用が混み合っているか、上限に達しました。少し時間をおいてください。',sub_ended:'月額プランが終わっています。もう一度申し込むと使えます。',trial_off:'今はお試しを受け付けていません。',limit:'今日の回数を使い切りました。明日また使えます。',busy:'混み合っています。少し待ってからもう一度押してください。',empty:'答えを書いてから押してください。',origin:'このページからは使えません。'};
 async function aiPost(path,body){if(SAMPLE&&!AI_URL){if(path==='/grade')return aiSample(body);return {ok:true,left:'-',limit:'-'}}const r=await fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({error:'ai'}));if(!r.ok||d.error)throw Object.assign(new Error(d.error||'ai'),{code:d.error||'ai',trial:!!d.trial});return d}
 const daysLeft=u=>{if(!u)return null;const t=new Date(u+'T00:00:00'),n=new Date(today()+'T00:00:00');return Math.round((t-n)/864e5)+1};
 const aiMsg=e=>(e&&e.code==='expired'&&e.trial?'お試し期間が終わりました。購入すると、試験まで続けて使えます。':'')||AI_ERR[e&&e.code]||(e instanceof TypeError?'通信できませんでした。電波のよいところでもう一度押してください。':'うまく採点できませんでした。もう一度押してください。');
 let aiSt={c:'',t:0,txt:''};
-function renderAiSet(force){const box=$('ai-box');if(!box)return;box.hidden=!AION();if(!AION())return;if(SAMPLE&&!AI_URL){$('ai-set').innerHTML='<p class="note">Claude版です。記述の答え合わせで「AIで採点する」を押すと、あなたのClaudeが20点満点で採点します。購入コードは不要です。</p>';return}if(!force&&document.activeElement&&document.activeElement.id==='ai-c')return;const c=aiCode(),fresh=aiSt.c===c&&Date.now()-aiSt.t<60000;
+function renderAiSet(force){const box=$('ai-box');if(!box)return;try{const lc=localStorage.getItem(AIK);if(fbUser&&mode==='cloud'&&lc&&!S().aiCode)put({...S(),id:'settings',kind:'s',aiCode:lc})}catch(e){}box.hidden=!AION();if(!AION())return;if(SAMPLE&&!AI_URL){$('ai-set').innerHTML='<p class="note">Claude版です。記述の答え合わせで「AIで採点する」を押すと、あなたのClaudeが20点満点で採点します。購入コードは不要です。</p>';return}if(!force&&document.activeElement&&document.activeElement.id==='ai-c')return;const c=aiCode(),fresh=aiSt.c===c&&Date.now()-aiSt.t<60000;
   $('ai-set').innerHTML=`<p class="note">記述の答え合わせで、AIが20点満点で採点してコメントします。</p>
     ${c?'':'<button class="btn primary" data-ai-trial>1週間ためす（無料・カード登録なし）</button><p class="note" style="margin:0">7日間、1日5回までAI採点を使えます。</p>'}
     <label>購入コード${c?'':'（買った方）'}<input id="ai-c" value="${esc(c)}" placeholder="例：ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters"></label>
@@ -1615,8 +1661,9 @@ function wForm(w){const n=!w;w=w||{id:'w_'+uid(),kind:'w',subject:'行政法',te
 
 /* ---------- 設定 ---------- */
 function renderSet(){
-  $('fb').innerHTML=!FB?'<p class="note">データはこのブラウザの中に保存されます。</p>':fbUser?`<p class="note">ログイン中：<b>${esc(fbUser.email||fbUser.displayName||'')}</b><br>同じGoogleアカウントでログインすれば、スマホでもパソコンでも同じデータが使えます。</p><button class="btn" data-fb-out>ログアウト</button>`
-    :`<p class="note">Googleでログインすると、スマホとパソコンで同じデータが使えます。今このブラウザにあるデータもそのまま引き継がれます。</p><button class="btn primary" data-fb-in>Googleでログイン</button>`;
+  renderAcct();$('fb').innerHTML=!FB?'<p class="note">データはこのブラウザの中に保存されます。</p>':fbUser?`<p class="note">会員としてログイン中：<b>${esc(fbUser.email||fbUser.displayName||'')}</b>${fbUser.email&&!fbUser.emailVerified&&isPw()?'<br><span style="color:var(--red)">メールアドレスの確認がまだです。届いたメールのリンクを押してください。</span>':''}<br>同じアカウントでログインすれば、スマホでもパソコンでも同じデータと購入コードが使えます。</p>
+      <div class="row">${fbUser.email&&!fbUser.emailVerified&&isPw()?'<button class="btn" data-acct-verify>確認メールを送り直す</button>':''}${isPw()?'<button class="btn" data-acct-reset>パスワードを変える</button>':''}<button class="btn" data-fb-out>ログアウト</button></div>`
+    :`<p class="note">会員登録（無料）をすると、スマホとパソコンで同じデータが使えます。購入したAI採点も、ログインすればどの端末でも使えます。今このブラウザにあるデータもそのまま引き継がれます。</p><button class="btn primary" data-acct>会員登録・ログイン</button>`;
   renderAiSet();
   if(document.activeElement!==$('s-date'))$('s-date').value=examDate();
   $('s-date-note').textContent=S().date?'自分で決めた日付です。空にすると予想日（2027/11/14）に戻ります。':'例年11月の第2日曜日です。正式な日付は7月ごろ行政書士試験研究センターが発表します。';
