@@ -59,7 +59,22 @@ async function getLicense(env, code) {
   const lic = await env.LIC.get('code:' + c, 'json');
   if (!lic || lic.off) return null;
   if (lic.until && lic.until < jstDay()) return { ...lic, expired: true, c };
+  if (lic.sub && !(await subActive(env, lic.sub))) return { ...lic, expired: true, ended: true, c };
   return { ...lic, c };
+}
+
+// 月額プラン：Stripe のサブスクリプションが続いているかを確かめる（6時間ごと。間はKVに覚えておく）
+async function subActive(env, subId) {
+  const key = 'subchk:' + subId;
+  const hit = await env.LIC.get(key);
+  if (hit) return hit === '1';
+  if (!env.STRIPE_SECRET_KEY) return true;
+  const r = await fetch('https://api.stripe.com/v1/subscriptions/' + subId, { headers: { Authorization: 'Bearer ' + env.STRIPE_SECRET_KEY } });
+  if (!r.ok) return true; // Stripe に届かないときは使えるままにする
+  const s = await r.json();
+  const ok = ['active', 'trialing', 'past_due'].includes(s.status);
+  try { await env.LIC.put(key, ok ? '1' : '0', { expirationTtl: 6 * 3600 }); } catch (e) {}
+  return ok;
 }
 async function usedToday(env, c) { return Number(await env.LIC.get('use:' + c + ':' + jstDay()) || 0); }
 
@@ -69,9 +84,9 @@ async function status(req, env, cors) {
   const { code } = await req.json().catch(() => ({}));
   const lic = await getLicense(env, code);
   if (!lic) return json({ error: 'bad_code' }, 403, cors);
-  if (lic.expired) return json({ error: 'expired', until: lic.until, trial: !!lic.trial }, 403, cors);
+  if (lic.expired) return json({ error: lic.ended ? 'sub_ended' : 'expired', until: lic.until, trial: !!lic.trial }, 403, cors);
   const lim = limitOf(lic, env);
-  return json({ ok: true, left: Math.max(0, lim - await usedToday(env, lic.c)), limit: lim, until: lic.until || null, trial: !!lic.trial }, 200, cors);
+  return json({ ok: true, left: Math.max(0, lim - await usedToday(env, lic.c)), limit: lim, until: lic.until || null, trial: !!lic.trial, sub: !!lic.sub }, 200, cors);
 }
 
 /* ---------- 採点 ---------- */
@@ -82,7 +97,7 @@ async function grade(req, env, cors) {
   if (!b) return json({ error: 'bad_request' }, 400, cors);
   const lic = await getLicense(env, b.code);
   if (!lic) return json({ error: 'bad_code' }, 403, cors);
-  if (lic.expired) return json({ error: 'expired', until: lic.until, trial: !!lic.trial }, 403, cors);
+  if (lic.expired) return json({ error: lic.ended ? 'sub_ended' : 'expired', until: lic.until, trial: !!lic.trial }, 403, cors);
   const lim = limitOf(lic, env), used = await usedToday(env, lic.c);
   if (used >= lim) return json({ error: 'limit', limit: lim }, 429, cors);
 
@@ -161,14 +176,16 @@ async function claim(url, env) {
     if (!s || s.payment_status !== 'paid') return page('お支払いがまだ確認できません', '<p>少し待ってから、このページを開き直してください。</p>', 402);
     const code = newCode();
     c = normCode(code);
-    await env.LIC.put('code:' + c, JSON.stringify({ t: Date.now(), until: env.VALID_UNTIL || null, via: 'stripe', sess: sid, email: s.customer_details && s.customer_details.email || '' }));
+    const sub = s.mode === 'subscription' && s.subscription ? (typeof s.subscription === 'string' ? s.subscription : s.subscription.id) : null;
+    await env.LIC.put('code:' + c, JSON.stringify({ t: Date.now(), until: sub ? null : (env.VALID_UNTIL || null), ...(sub ? { sub } : {}), via: 'stripe', sess: sid, email: s.customer_details && s.customer_details.email || '' }));
     await env.LIC.put('sess:' + sid, c);
   }
   const shown = c.slice(0, 4) + '-' + c.slice(4, 8) + '-' + c.slice(8);
   const app = (env.APP_URL || '') + '?code=' + shown;
+  const isSub = !!((await env.LIC.get('code:' + c, 'json')) || {}).sub;
   return page('ご購入ありがとうございます', `<p>あなたの購入コードです。メモしておいてください。</p>
 <p style="font-size:1.6rem;font-weight:700;letter-spacing:.08em">${shown}</p>
-${env.VALID_UNTIL ? `<p>使える期限：${env.VALID_UNTIL} まで</p>` : ''}
+${isSub ? '<p>月額プランです。解約するまで毎月自動で更新されます。解約はアプリの「設定」→「AI採点」からできます。</p>' : env.VALID_UNTIL ? `<p>使える期限：${env.VALID_UNTIL} まで</p>` : ''}
 <p><a href="${app}" style="display:inline-block;padding:12px 20px;background:#1f4e79;color:#fff;border-radius:10px;text-decoration:none">アプリを開いてコードを入れる</a></p>
 <p style="color:#666;font-size:.9rem">別のスマホやパソコンでは、アプリの「設定」→「AI採点」にこのコードを入れてください。</p>`);
 }

@@ -833,11 +833,14 @@ function qForm(q){const n=!q;q=q||{id:'q_'+uid(),kind:'q',subject:'行政法',te
 
 /* ---------- AI採点（購入コードで使う。中継サーバー経由） ---------- */
 const AI_URL='';   // 中継サーバーのURL（例 https://gyosei-ai.xxxx.workers.dev）。空のあいだはAI採点を出さない
-const BUY_URL='';  // 購入ページ（StripeのPayment Linkなど）。空なら「購入する」を出さない
+const BUY_URL='';  // 買い切りの購入ページ（StripeのPayment Link）。空なら出さない
+const SUB_URL='';  // 月額プランの購入ページ（StripeのPayment Link・毎月）。空なら出さない
+const PORTAL_URL=''; // 月額プランの解約・カード変更（Stripeカスタマーポータルのログインリンク）
+const PRICE_BUY='3,980円',PRICE_SUB='月980円';
 const AIK='gyosei_aicode';
 const aiCode=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
 function aiSetCode(c){try{c?localStorage.setItem(AIK,c):localStorage.removeItem(AIK)}catch(e){}}
-const AI_ERR={bad_code:'購入コードが違います。設定で確かめてください。',expired:'購入コードの期限が切れています。',trial_used:'お試しは、同じ通信環境から1日1回までです。',trial_off:'今はお試しを受け付けていません。',limit:'今日の回数を使い切りました。明日また使えます。',busy:'混み合っています。少し待ってからもう一度押してください。',empty:'答えを書いてから押してください。',origin:'このページからは使えません。'};
+const AI_ERR={bad_code:'購入コードが違います。設定で確かめてください。',expired:'購入コードの期限が切れています。',trial_used:'お試しは、同じ通信環境から1日1回までです。',sub_ended:'月額プランが終わっています。もう一度申し込むと使えます。',trial_off:'今はお試しを受け付けていません。',limit:'今日の回数を使い切りました。明日また使えます。',busy:'混み合っています。少し待ってからもう一度押してください。',empty:'答えを書いてから押してください。',origin:'このページからは使えません。'};
 async function aiPost(path,body){const r=await fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({error:'ai'}));if(!r.ok||d.error)throw Object.assign(new Error(d.error||'ai'),{code:d.error||'ai',trial:!!d.trial});return d}
 const daysLeft=u=>{if(!u)return null;const t=new Date(u+'T00:00:00'),n=new Date(today()+'T00:00:00');return Math.round((t-n)/864e5)+1};
 const aiMsg=e=>(e&&e.code==='expired'&&e.trial?'お試し期間が終わりました。購入すると、試験まで続けて使えます。':'')||AI_ERR[e&&e.code]||(e instanceof TypeError?'通信できませんでした。電波のよいところでもう一度押してください。':'うまく採点できませんでした。もう一度押してください。');
@@ -847,10 +850,12 @@ function renderAiSet(force){const box=$('ai-box');if(!box)return;box.hidden=!AI_
     ${c?'':'<button class="btn primary" data-ai-trial>1週間ためす（無料・カード登録なし）</button><p class="note" style="margin:0">7日間、1日5回までAI採点を使えます。</p>'}
     <label>購入コード${c?'':'（買った方）'}<input id="ai-c" value="${esc(c)}" placeholder="例：ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters"></label>
     <p class="note" id="ai-st">${c?(fresh?esc(aiSt.txt):'確かめています…'):''}</p>
-    <div class="row"><button class="btn${c?' primary':''} wide" data-ai-save>保存</button>${BUY_URL?`<a class="btn wide" href="${esc(BUY_URL)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">購入する</a>`:''}</div>
-    ${BUY_URL?'<p class="note" style="margin:0"><a href="tokusho.html" target="_blank" rel="noopener" style="color:var(--muted)">特定商取引法に基づく表記</a></p>':''}`;
+    <button class="btn${c?' primary':''}" data-ai-save>保存</button>
+    ${BUY_URL||SUB_URL?`<div class="row" id="ai-buy"${c&&fresh&&aiSt.paid?' hidden':''}>${BUY_URL?`<a class="btn wide" href="${esc(BUY_URL)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">試験まで買い切り<br><b>${PRICE_BUY}</b></a>`:''}${SUB_URL?`<a class="btn wide" href="${esc(SUB_URL)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">月額プラン<br><b>${PRICE_SUB}</b></a>`:''}</div>`:''}
+    <p class="note" id="ai-portal" style="margin:0"${aiSt.sub&&fresh&&PORTAL_URL?'':' hidden'}>${PORTAL_URL?`<a href="${esc(PORTAL_URL)}" target="_blank" rel="noopener">月額プランの解約・お支払い方法の変更</a>`:''}</p>
+    ${BUY_URL||SUB_URL?'<p class="note" style="margin:0"><a href="tokusho.html" target="_blank" rel="noopener" style="color:var(--muted)">特定商取引法に基づく表記</a></p>':''}`;
   if(c&&!fresh){aiSt={c,t:Date.now(),txt:'確かめています…'};const show=t=>{aiSt.txt=t;const el=$('ai-st');if(el)el.textContent=t};
-    aiPost('/status',{code:c}).then(d=>show(d.trial?`お試し中：あと${daysLeft(d.until)}日。今日の残り ${d.left}回／${d.limit}回`:`使えます。今日の残り ${d.left}回／${d.limit}回${d.until?'（'+d.until.replace(/-/g,'/')+'まで）':''}`),e=>show(aiMsg(e)))}}
+    aiPost('/status',{code:c}).then(d=>{const pt=$('ai-portal');if(pt)pt.hidden=!(d.sub&&PORTAL_URL);aiSt.sub=!!d.sub;aiSt.paid=!d.trial;const by=$('ai-buy');if(by)by.hidden=aiSt.paid;return d}).then(d=>show(d.sub?`月額プラン：使えます。今日の残り ${d.left}回／${d.limit}回`:d.trial?`お試し中：あと${daysLeft(d.until)}日。今日の残り ${d.left}回／${d.limit}回`:`使えます。今日の残り ${d.left}回／${d.limit}回${d.until?'（'+d.until.replace(/-/g,'/')+'まで）':''}`),e=>show(aiMsg(e)))}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ai-trial]');if(!b)return;b.disabled=true;b.textContent='準備しています…';
   aiPost('/trial',{}).then(d=>{aiSetCode(d.code);aiSt.t=0;toast('お試しを始めました。記述の答え合わせで「AIで採点する」を押してください');renderAiSet(true)},er=>{b.disabled=false;b.textContent='1週間ためす（無料・カード登録なし）';toast(aiMsg(er))})});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-ai-save]'))return;const c=$('ai-c').value.trim().toUpperCase();aiSetCode(c);toast(c?'購入コードを保存しました':'購入コードを消しました');aiSt.t=0;document.activeElement.blur();renderAiSet(true)});

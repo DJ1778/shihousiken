@@ -34,6 +34,15 @@ https://gyosei-ai.xxxx.workers.dev/claim?session_id={CHECKOUT_SESSION_ID}
 
 払った人にだけ購入コードが表示され、「アプリを開く」を押すとコードが自動で入ります。
 
+### 月額プラン（Stripe の定期支払い）
+Stripe で「継続（毎月）」の商品を作り、買い切りと同じように Payment Link の「支払い後」に
+`/claim?session_id={CHECKOUT_SESSION_ID}` を入れます。発行されるコードは期限なしで、
+6時間ごとに Stripe へ「まだ続いているか」を確かめ、解約されると使えなくなります。
+
+解約は Stripe の「カスタマーポータル」を使います（設定 → Billing → カスタマーポータルを有効にし、
+「ログインリンク」を `gyosei/index.html` の `PORTAL_URL` に入れる）。
+ポータルでは「期間の終わりに解約」にしておくと、払った月の終わりまで使えます。
+
 ### 手で発行（BOOTH・銀行振込など）
 
 ```sh
