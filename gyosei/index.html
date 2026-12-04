@@ -11,6 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="行政書士">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -91,12 +93,59 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700;box-shadow:
 .stbig{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.stbig b{font-size:2rem;color:var(--ac);line-height:1.1}
 .tmr{font-size:2.2rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ac);text-align:center}
 .bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:120px}.bars div{display:grid;grid-template-rows:1fr auto auto;gap:2px;height:100%;text-align:center}.bars i{align-self:end;display:block;background:var(--ac);border-radius:6px 6px 2px 2px;min-height:2px}.bars i.z{background:var(--line)}.bars span{font-size:.72rem;color:var(--muted);white-space:nowrap}
+/* ===== 答案用紙のテーマ =====
+   VOICE 静かで実直な問題集。IDEA 赤ペンで採点された答案用紙。
+   COLOUR 白い紙・黒インク・朱（正解の○）・藍（まちがいの×）。TYPE BIZ UDPゴシック。LAYOUT 罫線で区切る。 */
+:root{--bg:#ffffff;--card:#ffffff;--fg:#1b1b1b;--muted:#6a6a6a;--line:#e2e2e0;--ac:#1b1b1b;--ac2:#f4f4f2;--red:#d4351c;--ok:#d4351c;--ng:#2453b8;--kw:#fff1a8;--okb:#fdece8;--ngb:#e9effa}
+@media (prefers-color-scheme:dark){:root{--bg:#151515;--card:#151515;--fg:#ececea;--muted:#a3a3a0;--line:#333331;--ac:#ececea;--ac2:#202020;--red:#ff6a4d;--ok:#ff6a4d;--ng:#86a8ff;--kw:#4a4020;--okb:#3a1f19;--ngb:#1c2640}}
+body{font-family:"BIZ UDPGothic",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-feature-settings:"palt" 0}
+header.top{padding-bottom:2px}
+.mc .btn{font-weight:400;border-color:var(--line)}.mc button.btn:hover{border-color:var(--fg)}.list .item{border-color:var(--line)}
+header.top h1{color:var(--fg);font-size:1.15rem;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
+.logo{width:20px;height:20px;border:3px solid var(--red);border-radius:50%;display:inline-block;transform:rotate(-8deg)}
+.box{background:transparent;border:0;border-top:2px solid var(--fg);border-radius:0;padding:12px 0 4px}
+h2{font-size:1.05rem;letter-spacing:.02em}
+.btn{border-radius:6px;border-color:var(--fg);font-weight:700}
+.btn.primary{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+@media (prefers-color-scheme:dark){.btn.primary{color:#151515}}
+.btn.sm{font-weight:400}
+input,select,textarea{border-radius:6px;border-color:#c9c9c6}
+@media (prefers-color-scheme:dark){input,select,textarea{border-color:#444}}
+.chip{border-radius:4px;border-color:var(--line);color:var(--muted)}
+.chip.s{background:transparent;color:var(--fg);border-color:var(--fg)}
+.stats{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{background:transparent;border-radius:0;padding:10px 8px;text-align:left;border-left:1px solid var(--line)}.stat:first-child{border-left:0;padding-left:0}
+.stat b{font-size:1.5rem;font-variant-numeric:tabular-nums}.stat span{font-size:.78rem}
+.days b{color:var(--red);font-size:3rem;font-variant-numeric:tabular-nums}
+.item{border-radius:6px;border-color:var(--line)}
+.qtext{border:0;border-radius:6px;background:var(--ac2)}
+.expbox{border:1px solid var(--line);border-radius:6px;background:transparent}.expbox .lb{color:var(--red)}
+.model{background:var(--ac2);border-radius:6px}
+.banner{border-radius:6px;font-size:1.15rem}.banner .mk{font-size:2rem;font-weight:700}
+.banner.ok{background:var(--okb);color:var(--ok)}.banner.ng{background:var(--ngb);color:var(--ng)}
+.mc .ok{background:var(--okb);border-color:var(--ok)}.mc .ng{background:var(--ngb);border-color:var(--ng)}
+.sc-hi{background:transparent;color:var(--ok);border-color:var(--ok)}.sc-lo{background:transparent;color:var(--ng);border-color:var(--ng)}
+.kwl span{border-radius:4px}.kwl .hit{background:transparent;color:var(--ok);border-color:var(--ok)}.kwl .miss{color:var(--ng);border-color:var(--ng)}
+.seg{border-radius:6px;border-color:var(--fg)}.seg button{font-weight:700}.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+@media (prefers-color-scheme:dark){.seg button[aria-pressed="true"]{color:#151515}}
+.prog{height:4px;border-radius:0}.prog i{background:var(--red);border-radius:0}
+.blank{border-bottom-color:var(--fg);color:var(--fg)}
+.tsel b,.tmr,.ai .sc{color:var(--red)}
+.stbig b{color:var(--fg)}
+.bars i{background:var(--fg);border-radius:2px 2px 0 0}.bars div:last-child i{background:var(--red)}
+.ai{border-radius:6px}
+nav.tabs{border-top:2px solid var(--fg)}
+nav.tabs button{color:var(--muted)}
+nav.tabs button[aria-current="page"]{color:var(--fg);box-shadow:inset 0 3px 0 var(--red)}
+.sheet{background:var(--bg);border-top:2px solid var(--fg);border-radius:12px 12px 0 0}
+.toast{background:var(--fg);color:var(--bg);border-radius:6px}
+.res-ok{color:var(--ok)}.res-ng{color:var(--ng)}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<header class="top"><h1>行政書士 学習帳</h1><div class="row"><span class="store" id="store">このブラウザに保存</span><button class="btn sm" data-tab="set" aria-label="設定">設定</button></div></header>
+<header class="top"><h1><span class="logo" aria-hidden="true"></span>行政書士 学習帳</h1><div class="row"><span class="store" id="store">このブラウザに保存</span><button class="btn sm" data-tab="set" aria-label="設定">設定</button></div></header>
 
 <section id="v-today" class="view">
   <div class="box" id="count"></div>
