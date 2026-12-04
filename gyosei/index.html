@@ -18,7 +18,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#11161d;--card:#1a212b;--fg:#e6eaf0;--muted:#9aa5b4;--line:#2c3542;--ac:#7fb0e0;--ac2:#1e2d3f;--red:#ff7b6b;--ok:#6cc58f;--ng:#ff8a80;--kw:#4a4020;color-scheme:dark}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;padding-top:env(safe-area-inset-top,0px)}
 main{max-width:680px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(84px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:14px}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 header.top h1{font-size:1.05rem;margin:0;color:var(--ac)}
@@ -58,8 +58,8 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
 table.sc{width:100%;border-collapse:collapse;font-size:.88rem}table.sc td,table.sc th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}table.sc td:last-child,table.sc th:last-child{text-align:right}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-nav.tabs button{font:inherit;font-size:.8rem;border:0;background:none;color:var(--muted);padding:10px 0 12px;min-height:56px;cursor:pointer}
-nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700}
+nav.tabs button{font:inherit;font-size:.85rem;border:0;background:none;color:var(--muted);padding:10px 0 12px;min-height:56px;cursor:pointer}
+nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:10;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:680px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:10px;font-size:.88rem;z-index:20;max-width:90vw}
@@ -71,6 +71,20 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700}
 .mc{display:grid;gap:8px}.mc button{text-align:left;line-height:1.7;white-space:normal}.mc .n{display:inline-block;min-width:1.6em;font-weight:700}.mc .ok{border-color:var(--ok);background:var(--ac2)}.mc .ng{border-color:var(--ng)}.mc .why{display:block;font-size:.85rem;color:var(--muted);margin-top:2px}
 .ai{border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.8;display:grid;gap:4px}.ai .sc{font-size:1.6rem;font-weight:700;color:var(--ac)}
 .exp{font-size:.95rem;line-height:1.85}.exh{display:block;margin-top:12px;color:var(--ac)}.exp>.exh:first-child{margin-top:0}
+.view{display:grid;gap:14px;align-content:start}
+.banner{border-radius:12px;padding:12px 14px;font-weight:700;font-size:1.1rem;display:flex;align-items:center;gap:10px}.banner .mk{font-size:1.6rem;line-height:1}
+.banner.ok{background:#e5f4ea;color:#1f6b40}.banner.ng{background:#fbe9e9;color:#a12f2f}
+@media (prefers-color-scheme:dark){.banner.ok{background:#173324;color:#8fd9ab}.banner.ng{background:#3a1d1d;color:#ffaaa3}}
+.expbox{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ac);border-radius:12px;padding:10px 14px;line-height:1.85}.expbox .lb{display:block;font-size:.78rem;font-weight:700;color:var(--ac);margin-bottom:2px}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ac);border-radius:99px}
+.qtext{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;font-size:1.08rem;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.seg.full{display:flex}.seg.full button{flex:1}
+.sc-chip{font-weight:700}.sc-hi{background:#e5f4ea;color:#1f6b40;border-color:transparent}.sc-lo{background:#fbe9e9;color:#a12f2f;border-color:transparent}
+@media (prefers-color-scheme:dark){.sc-hi{background:#173324;color:#8fd9ab}.sc-lo{background:#3a1d1d;color:#ffaaa3}}
+.mc .ok{border-color:var(--ok);border-width:2px;background:#e5f4ea}.mc .ng{border-color:var(--ng);border-width:2px;background:#fbe9e9}
+@media (prefers-color-scheme:dark){.mc .ok{background:#173324}.mc .ng{background:#3a1d1d}}
+.mc .why{display:block;font-size:.88rem;color:var(--muted);margin-top:4px;padding-top:4px;border-top:1px dashed var(--line)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -86,11 +100,12 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700}
 </section>
 
 <section id="v-q" class="view" hidden>
-  <div class="box"><h2>一問一答（○×）</h2>
+  <div class="seg full" role="group" aria-label="問題の形"><button data-qmode="ox" aria-pressed="true">○× 一問一答</button><button data-qmode="mc" aria-pressed="false">五肢択一</button></div>
+  <div class="box" id="qbox-ox"><h2>一問一答（○×）</h2>
     <div class="grid2"><label>科目<select id="q-s"></select></label><label id="q-al" hidden>分野<select id="q-a"></select></label><label>出し方<select id="q-m"><option value="rand">ランダムに10問</option><option value="new">まだ解いていない問題</option><option value="wrong">間違えた問題</option><option value="mark">チェックした問題</option><option value="all">全部（順番）</option></select></label></div>
     <button class="btn primary" data-qstart>始める</button>
     <div class="stats" id="q-stats"></div></div>
-  <div class="box"><h2>五肢択一（本番の形）</h2><p class="note">5つの中から1つ選びます。答えたあと、選択肢ごとの解説が出ます。</p>
+  <div class="box" id="qbox-mc" hidden><h2>五肢択一（本番の形）</h2><p class="note">5つの中から1つ選びます。答えたあと、選択肢ごとの解説が出ます。</p>
     <div class="grid2"><label>科目<select id="m-s"></select></label><label>出し方<select id="m-m"><option value="rand">ランダムに5問</option><option value="new">まだ解いていない問題</option><option value="wrong">間違えた問題</option><option value="all">全部</option></select></label></div>
     <button class="btn primary" data-mstart>始める</button>
     <div class="stats" id="m-stats"></div></div>
@@ -99,7 +114,11 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700}
 </section>
 
 <section id="v-w" class="view" hidden>
-  <div class="box"><h2>記述（40字）</h2><p class="note">問題を選んで40字程度で書きます。書いたあと、模範解答とキーワードで見比べて自己採点（20点満点）します。</p></div>
+  <div class="box"><h2>記述（40字）</h2><p class="note">問題を選んで40字程度で書きます。模範解答・キーワードと見比べて採点（20点満点）します。</p>
+    <div class="seg full" role="group" aria-label="科目"><button data-wf-s="" aria-pressed="true">すべて</button><button data-wf-s="行政法" aria-pressed="false">行政法</button><button data-wf-s="民法" aria-pressed="false">民法</button></div>
+    <div class="seg full" role="group" aria-label="表示"><button data-wf-d="" aria-pressed="true">全部</button><button data-wf-d="new" aria-pressed="false">まだ</button><button data-wf-d="low" aria-pressed="false">12点未満</button></div>
+    <button class="btn primary" data-wrand>ランダムに1問</button>
+    <p class="meta" id="w-cnt-all" style="margin:0"></p></div>
   <div class="row"><button class="btn wide" data-wnew>＋ 問題を作る</button></div>
   <div class="list" id="w-list"></div>
 </section>
@@ -136,7 +155,7 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700}
 </section>
 </main>
 <nav class="tabs" aria-label="画面">
-  <button data-tab="today">今日</button><button data-tab="q">一問一答</button><button data-tab="w">記述</button><button data-tab="cards">カード</button><button data-tab="kako">記録</button>
+  <button data-tab="today">今日</button><button data-tab="q">問題</button><button data-tab="w">記述</button><button data-tab="cards">カード</button><button data-tab="kako">記録</button>
 </nav>
 <script>
 // 一問一答（自作の問題。条文・判例の基本）
@@ -876,7 +895,8 @@ function renderQ(){const sel=$('q-s');if(!sel.options.length)sel.innerHTML='<opt
   const as=AREAS[sel.value]||[],asel=$('q-a');$('q-al').hidden=!as.length;
   if(asel.dataset.s!==sel.value){asel.dataset.s=sel.value;asel.innerHTML='<option value="">すべての分野</option>'+as.map(x=>`<option>${x}</option>`).join('')}
   const xs=QALL().filter(q=>(!sel.value||q.subject===sel.value)&&(!asel.value||qArea(q)===asel.value));$('q-stats').innerHTML=qStats(xs);
-  renderM();const own=list('q');$('q-list').innerHTML=own.length?'<p class="note">自分で作った問題（押すと編集）</p>'+own.map(q=>`<div class="item" data-qe="${esc(q.id)}" role="button" tabindex="0"><div class="row"><span class="chip s">${esc(q.subject)}</span><span class="chip">${q.ans?'○':'×'}</span></div><div>${esc(q.text)}</div></div>`).join(''):''}
+  renderM();{const md=QMODE==='mc';$('qbox-ox').hidden=md;$('qbox-mc').hidden=!md;document.querySelectorAll('[data-qmode]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.qmode==='mc')===md)))}
+  const own=list('q');$('q-list').innerHTML=own.length?'<p class="note">自分で作った問題（押すと編集）</p>'+own.map(q=>`<div class="item" data-qe="${esc(q.id)}" role="button" tabindex="0"><div class="row"><span class="chip s">${esc(q.subject)}</span><span class="chip">${q.ans?'○':'×'}</span></div><div>${esc(q.text)}</div></div>`).join(''):''}
 /* ---------- 五肢択一 ---------- */
 const MALL=()=>MB.map(m=>({id:m[0],subject:m[1],text:m[2],opts:m[3]}));
 const mRes=id=>items.get('mr_'+id);
@@ -890,15 +910,16 @@ function mStart(m,subj){let xs=MALL().filter(x=>!subj||x.subject===subj);
   if(m==='rand')xs=mix(xs).slice(0,5);
   if(!xs.length){toast(m==='wrong'?'間違えたままの問題はありません':m==='new'?'全部解きました':'問題がありません');return}
   MP={xs:xs.map(x=>({...x,ord:mix([0,1,2,3,4])})),i:0,ok:0,pick:null};mShow()}
-function mShow(){const m=MP.xs[MP.i],ans=m.ord.findIndex(k=>m.opts[k][1]);let h=`<div class="row" style="justify-content:space-between"><span class="meta">${MP.i+1} / ${MP.xs.length}</span><span class="chip s">${esc(m.subject)}</span></div><div class="box"><div class="body">${esc(m.text)}</div></div><div class="mc">`;
+function mShow(){const m=MP.xs[MP.i],ans=m.ord.findIndex(k=>m.opts[k][1]);let h=`<div class="row" style="justify-content:space-between"><span class="meta">${MP.i+1} / ${MP.xs.length}</span><span class="chip s">${esc(m.subject)}</span></div><div class="prog"><i style="width:${Math.round((MP.i+(MP.pick===null?0:1))/MP.xs.length*100)}%"></i></div><div class="qtext">${esc(m.text)}</div><div class="mc">`;
   h+=m.ord.map((k,j)=>{const o=m.opts[k];if(MP.pick===null)return `<button class="btn" data-mp="${j}"><span class="n">${j+1}</span>${esc(o[0])}</button>`;
     const cls=j===ans?'ok':j===MP.pick?'ng':'';return `<div class="btn ${cls}" style="text-align:left;cursor:default"><span class="n">${j+1}</span>${j===ans?'<b style="color:var(--ok)">✓ </b>':j===MP.pick?'<b style="color:var(--ng)">✗ </b>':''}${esc(o[0])}<span class="why">${esc(o[2])}</span></div>`}).join('')+'</div>';
-  if(MP.pick!==null){const ok=MP.pick===ans;h+=`<p class="${ok?'res-ok':'res-ng'}" style="margin:0">${ok?'正解！':'不正解'}　答えは ${ans+1}</p><button class="btn primary" data-mn>${MP.i+1<MP.xs.length?'次へ':'結果を見る'}</button>`}
+  if(MP.pick!==null){const ok=MP.pick===ans;h=h.replace('<div class="mc">',`<div class="banner ${ok?'ok':'ng'}"><span class="mk">${ok?'○':'×'}</span>${ok?'正解！':'不正解'}　答えは ${ans+1}</div><div class="mc">`);h+=`<button class="btn primary" data-mn>${MP.i+1<MP.xs.length?'次へ':'結果を見る'}</button>`}
   h+='<button class="btn" data-x="close">やめる</button>';
   const sh=sheet(h,{},()=>{MP=null;render()});
   sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.mp!=null&&MP.pick===null){MP.pick=+b.dataset.mp;const ok=MP.pick===ans;if(ok)MP.ok++;const r=mRes(m.id)||{id:'mr_'+m.id,kind:'mr',c:0,w:0};put({...r,c:(r.c||0)+(ok?1:0),w:(r.w||0)+(ok?0:1),last:ok?1:0,d:today()});mShow()}
     else if('mn' in b.dataset){if(MP.i+1<MP.xs.length){MP.i++;MP.pick=null;mShow()}else{const n=MP.xs.length,ok=MP.ok;MP=null;sheet(`<h2>結果</h2><p style="font-size:1.4rem;font-weight:700;margin:0">${n}問中 ${ok}問 正解</p><button class="btn primary" data-x="close">閉じる</button>`,{},()=>render())}}}}
+document.addEventListener('click',e=>{const qm=e.target.closest('[data-qmode]');if(qm){QMODE=qm.dataset.qmode;try{localStorage.setItem('gyosei_qmode',QMODE)}catch(_){}renderQ();return}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-mstart]'))mStart($('m-m').value,$('m-s').value)});
 document.addEventListener('change',e=>{if(e.target.id==='m-s')renderM()});
 let QP=null;
@@ -909,10 +930,10 @@ function qStart(m,subj,area){let xs=QALL().filter(q=>(!subj||q.subject===subj)&&
   if(m==='rand'||!m){xs=xs.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).slice(0,10)}
   if(!xs.length){toast(m==='mark'?'チェックした問題はありません。解いている画面の「☆ チェック」で集められます':m==='wrong'?'間違えたままの問題はありません':m==='new'?'全部解きました':'問題がありません');return}
   QP={xs,i:0,ok:0,ans:null};qShow()}
-function qShow(){const q=QP.xs[QP.i],ar=qArea(q),mk=qMark(q.id);let h=`<div class="row" style="justify-content:space-between"><span class="meta">${QP.i+1} / ${QP.xs.length}</span><span><span class="chip s">${esc(q.subject)}</span>${ar?` <span class="chip">${esc(ar)}</span>`:''}</span></div><div class="box"><div class="body">${esc(q.text)}</div></div>`;
+function qShow(){const q=QP.xs[QP.i],ar=qArea(q),mk=qMark(q.id);let h=`<div class="row" style="justify-content:space-between"><span class="meta">${QP.i+1} / ${QP.xs.length}</span><span><span class="chip s">${esc(q.subject)}</span>${ar?` <span class="chip">${esc(ar)}</span>`:''}</span></div><div class="prog"><i style="width:${Math.round((QP.i+(QP.ans===null?0:1))/QP.xs.length*100)}%"></i></div><div class="qtext">${esc(q.text)}</div>`;
   if(QP.ans===null)h+=`<div class="ox"><button class="btn" data-a="1" aria-label="正しい">○</button><button class="btn" data-a="0" aria-label="誤り">×</button></div>`;
-  else{const ok=QP.ans===q.ans;h+=`<p class="${ok?'res-ok':'res-ng'}" style="margin:0">${ok?'正解！':'不正解'}　答えは「${q.ans?'○':'×'}」</p>${q.exp?`<div class="model">${esc(q.exp)}</div>`:''}${QFIG[q.id]?`<div class="fig"><img alt="解説の図" src="${'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(QFIG[q.id])}"></div>`:''}<button class="btn primary" data-qn>${QP.i+1<QP.xs.length?'次へ':'結果を見る'}</button>`}
-  h+=`<button class="btn" data-qm aria-pressed="${mk}">${mk?'★ チェック中（押すと外す）':'☆ チェック（あとで解き直す）'}</button><button class="btn" data-x="close">やめる</button>`;
+  else{const ok=QP.ans===q.ans;h+=`<div class="banner ${ok?'ok':'ng'}"><span class="mk">${ok?'○':'×'}</span>${ok?'正解！':'不正解'}　答えは「${q.ans?'○':'×'}」</div>${q.exp?`<div class="expbox"><span class="lb">解説</span>${esc(q.exp)}</div>`:''}${QFIG[q.id]?`<div class="fig"><img alt="解説の図" src="${'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(QFIG[q.id])}"></div>`:''}<button class="btn primary" data-qn>${QP.i+1<QP.xs.length?'次へ':'結果を見る'}</button>`}
+  h+=`<div class="row"><button class="btn wide" data-qm aria-pressed="${mk}">${mk?'★ チェック中':'☆ あとで解き直す'}</button><button class="btn wide" data-x="close">やめる</button></div>`;
   const sh=sheet(h,{},()=>{QP=null;render()});
   sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.a!=null&&QP.ans===null){QP.ans=+b.dataset.a;const ok=QP.ans===q.ans;if(ok)QP.ok++;const r=qRes(q.id)||{id:'r_'+q.id,kind:'r',c:0,w:0};put({...r,c:(r.c||0)+(ok?1:0),w:(r.w||0)+(ok?0:1),last:ok?1:0,d:today()});qShow()}
@@ -976,7 +997,7 @@ function mkStart(){const by=(a,sj,n)=>mkMix(a.filter(x=>x.subject===sj&&x.base!=
 function mkTick(){clearInterval(MKT);MKT=setInterval(()=>{if(!MK){clearInterval(MKT);return}const el=document.getElementById('mk-t');if(el)el.textContent='残り '+mkTime(MK.end-Date.now());if(Date.now()>=MK.end){clearInterval(MKT);toast('時間になりました');mkEnd()}},1000)}
 const MK_PART={m:'五肢択一',q:'○×',w:'記述'};
 function mkShow(){const it=MK.its[MK.i],x=it.x,n=MK.its.length;
-  let h=`<div class="row" style="justify-content:space-between"><span class="meta">${MK.i+1} / ${n}　${MK_PART[it.t]}</span><b id="mk-t">残り ${mkTime(MK.end-Date.now())}</b></div><div class="box"><div class="body">${esc(x.text)}</div></div>`;
+  let h=`<div class="row" style="justify-content:space-between"><span class="meta">${MK.i+1} / ${n}　${MK_PART[it.t]}</span><b id="mk-t">残り ${mkTime(MK.end-Date.now())}</b></div><div class="prog"><i style="width:${Math.round(MK.i/n*100)}%"></i></div><div class="qtext">${esc(x.text)}</div>`;
   if(it.t==='m')h+='<div class="mc">'+it.ord.map((k,j)=>`<button class="btn" data-mk="${j}"><span class="n">${j+1}</span>${esc(x.opts[k][0])}</button>`).join('')+'</div>';
   if(it.t==='q')h+='<div class="ox"><button class="btn" data-mk="1" aria-label="正しい">○</button><button class="btn" data-mk="0" aria-label="誤り">×</button></div>';
   if(it.t==='w')h+=`<textarea id="mk-in" style="min-height:110px" placeholder="40字程度で書く"></textarea><div class="cnt" id="mk-c"></div><button class="btn primary" data-mk="w">${MK.i+1<n?'次へ':'解き終わる'}</button>`;
@@ -1018,13 +1039,21 @@ function wExpHtml(w){if(!w.exp&&!w.fig)return '';return `<div class="box"><h2>�
 const fmtExp=t=>esc(t).replace(/\n*【([^】]+)】\n?/g,'<b class="exh">$1</b>');
 const wRes=id=>items.get('wr_'+id);
 const jlen=t=>[...String(t).replace(/\s/g,'')].length;
-function renderW(){const xs=WALL();$('w-list').innerHTML=xs.map(w=>{const r=wRes(w.id);return `<div class="item" data-wv="${esc(w.id)}" role="button" tabindex="0"><div class="row"><span class="chip s">${esc(w.subject)}</span>${r?`<span class="chip">最高 ${r.best}点</span>`:'<span class="chip">未回答</span>'}${w.fig?'<span class="chip">図解つき</span>':''}${w.base?'':'<span class="chip">自作</span>'}</div><div>${esc(w.text)}</div></div>`}).join('')}
+let WF={s:'',d:''};
+let QMODE=(()=>{try{return localStorage.getItem('gyosei_qmode')||'ox'}catch(e){return 'ox'}})();
+const wShown=()=>WALL().filter(w=>(!WF.s||w.subject===WF.s)&&(WF.d==='new'?!wRes(w.id):WF.d==='low'?(wRes(w.id)&&wRes(w.id).best<12):true));
+function renderW(){const all=WALL(),xs=wShown(),done=all.filter(w=>wRes(w.id)).length;
+  document.querySelectorAll('[data-wf-s]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wfS===WF.s)));document.querySelectorAll('[data-wf-d]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wfD===WF.d)));
+  $('w-cnt-all').textContent=`全${all.length}問・書いた問題 ${done}問／表示 ${xs.length}問`;
+  $('w-list').innerHTML=xs.length?xs.map(w=>{const r=wRes(w.id);return `<div class="item" data-wv="${esc(w.id)}" role="button" tabindex="0"><div class="row"><span class="chip s">${esc(w.subject)}</span>${r?`<span class="chip sc-chip ${r.best>=12?'sc-hi':'sc-lo'}">最高 ${r.best}点</span>`:'<span class="chip">まだ</span>'}${w.base?'':'<span class="chip">自作</span>'}</div><div class="clamp">${esc(w.text)}</div></div>`}).join(''):'<div class="empty">この条件の問題はありません。</div>'}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-wf-s]'),b=e.target.closest('[data-wf-d]');if(a){WF.s=a.dataset.wfS;renderW();return}if(b){WF.d=b.dataset.wfD;renderW();return}
+  if(e.target.closest('[data-wrand]')){const xs=wShown();if(!xs.length){toast('この条件の問題はありません');return}wPlay(xs[Math.floor(Math.random()*xs.length)],'',false)}});
 function wPlay(w,typed,shown){
-  let h=`<div class="row"><span class="chip s">${esc(w.subject)}</span>${w.base?'':'<button class="btn sm" data-x="edit">編集</button>'}</div><div class="box"><div class="body">${esc(w.text)}</div></div>`;
+  let h=`<div class="row"><span class="chip s">${esc(w.subject)}</span>${w.base?'':'<button class="btn sm" data-x="edit">編集</button>'}</div><div class="qtext">${esc(w.text)}</div>`;
   if(!shown)h+=`<textarea id="w-in" style="min-height:110px" placeholder="40字程度で書く">${esc(typed||'')}</textarea><div class="cnt" id="w-cnt"></div><button class="btn primary" data-ws>答え合わせ</button>${w.exp||w.fig?`<details><summary class="meta">わからないときは先に解説を読む</summary>${wExpHtml(w)}</details>`:''}`;
   else{const t=nz(typed),hit=w.kws.filter(k=>t.includes(nz(k))),sug=w.kws.length?Math.round(hit.length/w.kws.length*20):0,r=wRes(w.id);
     h+=`<div><div class="meta">あなたの答え（${jlen(typed)}字）</div><div class="body">${esc(typed)||'（未記入）'}</div></div>
-    <div><div class="meta">模範解答（${jlen(w.model)}字）</div><div class="model">${esc(w.model)}</div></div>
+    <div class="expbox"><span class="lb">模範解答（${jlen(w.model)}字）</span>${esc(w.model)}</div>
     ${w.kws.length?`<div><div class="meta">キーワード（${hit.length}/${w.kws.length}）</div><div class="kwl">${w.kws.map(k=>`<span class="${hit.includes(k)?'hit':'miss'}">${hit.includes(k)?'✓':'✗'} ${esc(k)}</span>`).join('')}</div></div>`:''}
     ${AI_URL?(aiCode()?'<button class="btn" data-ws-ai>AIで採点する</button><div id="w-ai"></div>':'<p class="note">設定で「1週間ためす」を押すか購入コードを入れると、AIが採点します。</p>'):''}
     <label>自己採点（20点満点。キーワードからの目安は${sug}点）<input id="w-sc" type="number" inputmode="numeric" min="0" max="20" value="${sug}"></label>
