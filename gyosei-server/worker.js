@@ -1,4 +1,4 @@
-// 行政書士 学習帳 — AI採点の中継サーバー（Cloudflare Workers）
+// 行政書士一直線 — AI採点の中継サーバー（Cloudflare Workers）
 // APIキーはここに書かず、`wrangler secret put ANTHROPIC_API_KEY` で登録します。
 //
 // 使うもの（wrangler.toml / secret）

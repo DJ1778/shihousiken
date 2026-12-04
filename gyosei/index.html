@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>行政書士 学習帳</title>
-<meta name="description" content="行政書士試験の暗記カードと過去問の記録">
-<meta name="theme-color" content="#1f4e79" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#11161d" media="(prefers-color-scheme: dark)">
+<title>行政書士一直線</title>
+<meta name="description" content="行政書士一直線：1000問の一問一答・五肢択一・多肢選択・記述と、記述のAI採点で合格ライン180点をめざす学習サイト">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="行政書士">
+<meta name="apple-mobile-web-app-title" content="行政書士一直線">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
@@ -184,7 +184,7 @@ header.top h1{white-space:nowrap}header.top .row{flex-wrap:nowrap}
 </head>
 <body>
 <div class="topbar"><div class="inner">
-<header class="top"><h1><span class="logo" aria-hidden="true"></span>行政書士 学習帳</h1><div class="row"><span class="store" id="store">このブラウザに保存</span><button class="btn sm primary" data-acct id="acct"><span class="lg">会員登録・</span>ログイン</button><button class="btn sm" data-tab="set" aria-label="設定">設定</button></div></header>
+<header class="top"><h1><span class="logo" aria-hidden="true"></span>行政書士一直線</h1><div class="row"><span class="store" id="store">このブラウザに保存</span><button class="btn sm primary" data-acct id="acct"><span class="lg">会員登録・</span>ログイン</button><button class="btn sm" data-tab="set" aria-label="設定">設定</button></div></header>
 <nav class="tabs" aria-label="画面">
   <button data-tab="today">今日</button><button data-tab="q">問題</button><button data-tab="w">記述</button><button data-tab="cards">カード</button><button data-tab="kako">記録</button>
 </nav>
@@ -269,7 +269,7 @@ header.top h1{white-space:nowrap}header.top .row{flex-wrap:nowrap}
   <div class="box"><h2>バックアップ</h2><p class="note">全部のデータを文字にして保存・復元できます。</p>
     <div class="row"><button class="btn wide" data-bk>バックアップを作る</button><button class="btn wide" data-rs>復元する</button></div></div>
 </section>
-<footer class="foot"><span>行政書士 学習帳</span><a href="https://www.gyosei-shiken.or.jp/" target="_blank" rel="noopener">行政書士試験研究センター</a><a href="tokusho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></footer>
+<footer class="foot"><span>行政書士一直線</span><a href="https://www.gyosei-shiken.or.jp/" target="_blank" rel="noopener">行政書士試験研究センター</a><a href="tokusho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></footer>
 </main>
 
 <script>
@@ -1683,7 +1683,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='c-q'){CF.q=e.target.value;renderCards()}});
 
 /* ---------- バックアップ ---------- */
-function backup(){const txt=JSON.stringify({app:'行政書士 学習帳',items:[...items.values()]});
+function backup(){const txt=JSON.stringify({app:'行政書士一直線',items:[...items.values()]});
   const sh=sheet(`<h2>バックアップ</h2><p class="note">下の文字を全部コピーして、メモなどに保存してください。</p><textarea id="bk" readonly style="min-height:160px">${esc(txt)}</textarea>
     <div class="row"><button class="btn primary wide" data-x="copy">コピー</button><button class="btn wide" data-x="close">閉じる</button></div>`,{copy:()=>{const t=sh.querySelector('#bk');navigator.clipboard.writeText(t.value).then(()=>toast('コピーしました')).catch(()=>{t.select();toast('選ばれた文字をコピーしてください')});return false}})}
 function restore(){const sh=sheet(`<h2>復元</h2><p class="note">バックアップの文字を貼り付けてください。同じカードは上書きされます。</p><textarea id="rs"></textarea>

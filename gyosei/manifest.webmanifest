@@ -1,12 +1,12 @@
 {
- "name": "行政書士 学習帳",
- "short_name": "行政書士",
+ "name": "行政書士一直線",
+ "short_name": "行政書士一直線",
  "lang": "ja",
  "start_url": "./#today",
  "scope": "./",
  "display": "standalone",
- "background_color": "#f4f5f7",
- "theme_color": "#1f4e79",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
  "icons": [
   {
    "src": "icon-192.png",
