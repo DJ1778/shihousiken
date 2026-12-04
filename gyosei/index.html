@@ -86,7 +86,7 @@ nav.tabs button[aria-current="page"]{color:var(--ac);font-weight:700}
 
 <section id="v-q" class="view" hidden>
   <div class="box"><h2>一問一答（○×）</h2>
-    <div class="grid2"><label>科目<select id="q-s"></select></label><label>出し方<select id="q-m"><option value="rand">ランダムに10問</option><option value="new">まだ解いていない問題</option><option value="wrong">間違えた問題</option><option value="all">全部（順番）</option></select></label></div>
+    <div class="grid2"><label>科目<select id="q-s"></select></label><label id="q-al" hidden>分野<select id="q-a"></select></label><label>出し方<select id="q-m"><option value="rand">ランダムに10問</option><option value="new">まだ解いていない問題</option><option value="wrong">間違えた問題</option><option value="mark">チェックした問題</option><option value="all">全部（順番）</option></select></label></div>
     <button class="btn primary" data-qstart>始める</button>
     <div class="stats" id="q-stats"></div></div>
   <div class="row"><button class="btn wide" data-qnew>＋ 問題を作る</button></div>
@@ -602,23 +602,35 @@ const QALL=()=>[...QB.map((q,i)=>({id:'q'+String(i+1).padStart(3,'0'),subject:q[
 const qRes=id=>items.get('r_'+id);
 function qStats(xs){const done=xs.filter(q=>qRes(q.id)),c=done.reduce((a,q)=>a+(qRes(q.id).c||0),0),w=done.reduce((a,q)=>a+(qRes(q.id).w||0),0),ng=done.filter(q=>qRes(q.id).last===0).length;
   return `<div class="stat"><b>${done.length}<small style="font-size:.8rem">/${xs.length}</small></b><span>解いた問題</span></div><div class="stat"><b>${c+w?Math.round(c/(c+w)*100):0}<small style="font-size:.8rem">%</small></b><span>正答率</span></div><div class="stat"><b>${ng}</b><span>間違えたまま</span></div>`}
+/* 分野（単元）。解説の条文番号などから自動で分ける */
+const AREAS={'行政法':['行政法の一般的な法理','行政手続法','行政不服審査法','行政事件訴訟法','国家賠償・損失補償','地方自治法'],'民法':['総則','物権','債権','親族・相続']};
+function qArea(q){const t=(q.exp||'')+' '+q.text;
+  if(q.subject==='行政法'){if(/行手法|行政手続法|意見公募|聴聞|弁明|行政指導|届出/.test(t))return '行政手続法';if(/行審法|行政不服審査|審査請求|再調査|審理員|裁決/.test(t))return '行政不服審査法';if(/行訴法|行政事件訴訟|取消訴訟|抗告訴訟|義務付け|差止め|執行停止|当事者訴訟|民衆訴訟/.test(t))return '行政事件訴訟法';if(/国賠法|国家賠償|損失補償|29条3項/.test(t))return '国家賠償・損失補償';if(/地自法|地方自治|住民|条例|議会|普通地方公共団体|指定管理/.test(t))return '地方自治法';return '行政法の一般的な法理'}
+  if(q.subject==='民法'){const m=t.match(/民法(\d+)条/);if(m){const n=+m[1];return n<=174?'総則':n<=398?'物権':n<=724?'債権':'親族・相続'}
+    if(/相続|遺言|遺留分|婚姻|離婚|養子|親権|認知/.test(t))return '親族・相続';if(/抵当|質権|占有|所有権|登記|地役|共有|即時取得|留置/.test(t))return '物権';if(/成年|行為能力|意思表示|代理|時効|錯誤|詐欺|強迫|失踪|法人/.test(t))return '総則';return '債権'}
+  return ''}
+const qMark=id=>!!items.get('qm_'+id);
 function renderQ(){const sel=$('q-s');if(!sel.options.length)sel.innerHTML='<option value="">すべての科目</option>'+SUBJ.map(x=>`<option>${x}</option>`).join('');
-  const xs=QALL().filter(q=>!sel.value||q.subject===sel.value);$('q-stats').innerHTML=qStats(xs);
+  const as=AREAS[sel.value]||[],asel=$('q-a');$('q-al').hidden=!as.length;
+  if(asel.dataset.s!==sel.value){asel.dataset.s=sel.value;asel.innerHTML='<option value="">すべての分野</option>'+as.map(x=>`<option>${x}</option>`).join('')}
+  const xs=QALL().filter(q=>(!sel.value||q.subject===sel.value)&&(!asel.value||qArea(q)===asel.value));$('q-stats').innerHTML=qStats(xs);
   const own=list('q');$('q-list').innerHTML=own.length?'<p class="note">自分で作った問題（押すと編集）</p>'+own.map(q=>`<div class="item" data-qe="${esc(q.id)}" role="button" tabindex="0"><div class="row"><span class="chip s">${esc(q.subject)}</span><span class="chip">${q.ans?'○':'×'}</span></div><div>${esc(q.text)}</div></div>`).join(''):''}
 let QP=null;
-function qStart(m,subj){let xs=QALL().filter(q=>!subj||q.subject===subj);
+function qStart(m,subj,area){let xs=QALL().filter(q=>(!subj||q.subject===subj)&&(!area||qArea(q)===area));
+  if(m==='mark')xs=xs.filter(q=>qMark(q.id));
   if(m==='new')xs=xs.filter(q=>!qRes(q.id));
   if(m==='wrong')xs=xs.filter(q=>qRes(q.id)&&qRes(q.id).last===0);
   if(m==='rand'||!m){xs=xs.map(q=>[Math.random(),q]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).slice(0,10)}
-  if(!xs.length){toast(m==='wrong'?'間違えたままの問題はありません':m==='new'?'全部解きました':'問題がありません');return}
+  if(!xs.length){toast(m==='mark'?'チェックした問題はありません。解いている画面の「☆ チェック」で集められます':m==='wrong'?'間違えたままの問題はありません':m==='new'?'全部解きました':'問題がありません');return}
   QP={xs,i:0,ok:0,ans:null};qShow()}
-function qShow(){const q=QP.xs[QP.i];let h=`<div class="row" style="justify-content:space-between"><span class="meta">${QP.i+1} / ${QP.xs.length}</span><span class="chip s">${esc(q.subject)}</span></div><div class="box"><div class="body">${esc(q.text)}</div></div>`;
+function qShow(){const q=QP.xs[QP.i],ar=qArea(q),mk=qMark(q.id);let h=`<div class="row" style="justify-content:space-between"><span class="meta">${QP.i+1} / ${QP.xs.length}</span><span><span class="chip s">${esc(q.subject)}</span>${ar?` <span class="chip">${esc(ar)}</span>`:''}</span></div><div class="box"><div class="body">${esc(q.text)}</div></div>`;
   if(QP.ans===null)h+=`<div class="ox"><button class="btn" data-a="1" aria-label="正しい">○</button><button class="btn" data-a="0" aria-label="誤り">×</button></div>`;
   else{const ok=QP.ans===q.ans;h+=`<p class="${ok?'res-ok':'res-ng'}" style="margin:0">${ok?'正解！':'不正解'}　答えは「${q.ans?'○':'×'}」</p>${q.exp?`<div class="model">${esc(q.exp)}</div>`:''}${QFIG[q.id]?`<div class="fig"><img alt="解説の図" src="${'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(QFIG[q.id])}"></div>`:''}<button class="btn primary" data-qn>${QP.i+1<QP.xs.length?'次へ':'結果を見る'}</button>`}
-  h+='<button class="btn" data-x="close">やめる</button>';
+  h+=`<button class="btn" data-qm aria-pressed="${mk}">${mk?'★ チェック中（押すと外す）':'☆ チェック（あとで解き直す）'}</button><button class="btn" data-x="close">やめる</button>`;
   const sh=sheet(h,{},()=>{QP=null;render()});
   sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.a!=null&&QP.ans===null){QP.ans=+b.dataset.a;const ok=QP.ans===q.ans;if(ok)QP.ok++;const r=qRes(q.id)||{id:'r_'+q.id,kind:'r',c:0,w:0};put({...r,c:(r.c||0)+(ok?1:0),w:(r.w||0)+(ok?0:1),last:ok?1:0,d:today()});qShow()}
+    else if('qm' in b.dataset){if(qMark(q.id))del('qm_'+q.id);else put({id:'qm_'+q.id,kind:'qm',d:today()});qShow()}
     else if('qn' in b.dataset){if(QP.i+1<QP.xs.length){QP.i++;QP.ans=null;qShow()}else qEnd()}}}
 function qEnd(){const n=QP.xs.length,ok=QP.ok,ng=QP.xs.filter(q=>qRes(q.id)&&qRes(q.id).last===0).length;
   sheet(`<h2>結果</h2><p class="body" style="margin:0"><b style="font-size:1.6rem;color:var(--ac)">${ok}</b> / ${n}問 正解（${Math.round(ok/n*100)}%）</p>
@@ -714,7 +726,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='s-date'){const v=e.target.value;const s={...S(),id:'settings',kind:'s'};if(v)s.date=v;else delete s.date;put(s);toast(v?'試験日を変えました':'予想日に戻しました')}
   if(e.target.id==='i-file'){const f=e.target.files[0];if(f)f.text().then(importText);e.target.value=''}
   if(e.target.id==='c-s'){CF.s=e.target.value;renderCards()}
-  if(e.target.id==='q-s')renderQ()});
+  if(e.target.id==='q-s'||e.target.id==='q-a')renderQ()});
 document.addEventListener('input',e=>{if(e.target.id==='c-q'){CF.q=e.target.value;renderCards()}});
 
 /* ---------- バックアップ ---------- */
@@ -738,7 +750,7 @@ function render(){if(tab==='q')renderQ();if(tab==='w')renderW();if(tab==='today'
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){go(t.dataset.tab);return}
   if(e.target.closest('[data-review]')){startReview();return}
   if(e.target.closest('[data-cnew]')){cForm();return}
-  const qs=e.target.closest('[data-qstart]');if(qs){qStart(qs.dataset.qstart||$('q-m').value,qs.dataset.qstart?'':$('q-s').value);return}
+  const qs=e.target.closest('[data-qstart]');if(qs){qStart(qs.dataset.qstart||$('q-m').value,qs.dataset.qstart?'':$('q-s').value,qs.dataset.qstart?'':$('q-a').value);return}
   if(e.target.closest('[data-qnew]')){qForm();return}
   if(e.target.closest('[data-wnew]')){wForm();return}
   const qe=e.target.closest('[data-qe]');if(qe){const x=items.get(qe.dataset.qe);if(x)qForm(x);return}
