@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="司法試験の短答・論証を間隔反復で覚える学習アプリ">
-<meta name="theme-color" content="#2d6a4f" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161719" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="学習帳">
@@ -404,6 +404,71 @@ details summary{cursor:pointer;font-size:.85rem;color:var(--muted)}
   #c-list>.empty,#c-list>.more,#q-list>.empty,#q-list>.more{grid-column:1/-1}
 }
 @media (min-width:1400px){.wrap,nav.tabs .in{max-width:1240px}}
+/* ===== 見た目の調整：紙のノートのような落ち着いた色と、枠線を減らした自然なデザイン ===== */
+:root{
+  --bg:#f5f3ee; --surface:#fffefb; --ink:#24221e; --muted:#77726a; --line:#e7e2d8; --field:#f0ede6; --soft:#efebe3;
+  --accent:#2c4a6b; --accent-soft:#e8edf3; --on-accent:#ffffff;
+  --ok:#3a7a55; --ng:#b4442f; --ng-soft:#f7e7e2; --warn:#a26b10; --scrim:rgba(20,18,14,.38);
+  --f-display:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;
+  --f-body:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;
+  --f-num:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --f-title:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --shadow:0 1px 2px rgba(40,32,20,.05),0 0 0 1px rgba(40,32,20,.035);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#161719; --surface:#1f2124; --ink:#ecebe7; --muted:#9b988f; --line:#2e3135; --field:#27292d; --soft:#2a2d31;
+  --accent:#93b3d8; --accent-soft:#243140; --on-accent:#0e1621;
+  --ok:#7cc49a; --ng:#e8907c; --ng-soft:#3a2622; --warn:#dcae55; --scrim:rgba(0,0,0,.55);
+  --shadow:0 0 0 1px rgba(255,255,255,.04);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#161719; --surface:#1f2124; --ink:#ecebe7; --muted:#9b988f; --line:#2e3135; --field:#27292d; --soft:#2a2d31;
+  --accent:#93b3d8; --accent-soft:#243140; --on-accent:#0e1621;
+  --ok:#7cc49a; --ng:#e8907c; --ng-soft:#3a2622; --warn:#dcae55; --scrim:rgba(0,0,0,.55);
+  --shadow:0 0 0 1px rgba(255,255,255,.04);color-scheme:dark}
+body{line-height:1.7;-webkit-font-smoothing:antialiased;font-feature-settings:"palt" 1}
+h1{font-family:var(--f-title);font-weight:600;font-size:1.3rem;letter-spacing:.06em}
+h2{font-weight:700;font-size:1.06rem;letter-spacing:.01em}
+h3{font-size:.8rem;font-weight:600;letter-spacing:0}
+.view{gap:14px}
+.panel{border:0;border-radius:16px;box-shadow:var(--shadow);padding:18px}
+.note{font-size:.8rem;line-height:1.65}
+.btn{border:0;background:var(--soft);border-radius:10px;font-weight:600;transition:filter .15s,background .15s}
+.btn:hover:not(:disabled){filter:brightness(.97)}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent}
+.btn.ng{background:var(--ng-soft)}
+select,input,textarea{background-color:var(--field);border:1px solid transparent;border-radius:10px}
+select:focus,input:focus,textarea:focus{border-color:var(--accent);outline:0;background-color:var(--surface)}
+input[type=checkbox],input[type=radio]{background:none}
+label.f{font-size:.78rem}
+.chip{font-weight:600;letter-spacing:0;border-radius:6px;padding:1px 7px}
+.chip.t{border-color:transparent;background:var(--accent-soft)}
+.chip.u{border-color:transparent;background:var(--soft)}
+.chip.ex{border-style:solid;border-color:var(--line)}
+.fchip{border-color:transparent;background:var(--soft);color:var(--ink)}
+.fchip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.badge2{border-style:solid}
+.item{border-top-color:var(--line)}
+.meter,.hbar .track{height:6px;border-radius:3px}
+.stat b,.clock,.score,.e-time,.hbar .v,.fc b,.goal .spread b,.pl-time,.p-sub,.kc,.pal button,.tab .badge,header.top .hd-count{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.stat b{font-weight:700;font-size:1.3rem}
+.clock{font-weight:300;font-size:2.4rem;letter-spacing:.01em}
+.count{border-bottom:1px solid var(--line)}
+.count .days b{font-family:var(--f-body);font-weight:700;font-size:3rem;letter-spacing:-.02em}
+.count .days span{font-family:var(--f-body);font-weight:600}
+nav.tabs{background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-top:1px solid var(--line)}
+.tab b{font-family:var(--f-title);font-weight:600;font-size:1.12rem;border-bottom:0!important;padding:3px 10px;border-radius:999px;transition:background .15s}
+.tab[aria-current="page"] b{background:var(--accent-soft)}
+.scrim{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.sheet{border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+.toast{border-radius:999px;padding:9px 18px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.p-issue,.ktopic{background:var(--soft)}
+.ktrow,.kc,.pal button{border-color:var(--line)}
+.p-hr{border-top-style:solid}
+@media (min-width:900px){.sheet{border-radius:20px}}
+.seg{border:0;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0!important;border-radius:8px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 </style>
 <style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0}img{max-width:100%}</style>
 </head>
