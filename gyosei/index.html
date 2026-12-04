@@ -762,18 +762,22 @@ const BUY_URL='';  // 購入ページ（StripeのPayment Linkなど）。空な�
 const AIK='gyosei_aicode';
 const aiCode=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
 function aiSetCode(c){try{c?localStorage.setItem(AIK,c):localStorage.removeItem(AIK)}catch(e){}}
-const AI_ERR={bad_code:'購入コードが違います。設定で確かめてください。',expired:'購入コードの期限が切れています。',limit:'今日の回数を使い切りました。明日また使えます。',busy:'混み合っています。少し待ってからもう一度押してください。',empty:'答えを書いてから押してください。',origin:'このページからは使えません。'};
-async function aiPost(path,body){const r=await fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({error:'ai'}));if(!r.ok||d.error)throw Object.assign(new Error(d.error||'ai'),{code:d.error||'ai'});return d}
-const aiMsg=e=>AI_ERR[e&&e.code]||(e instanceof TypeError?'通信できませんでした。電波のよいところでもう一度押してください。':'うまく採点できませんでした。もう一度押してください。');
+const AI_ERR={bad_code:'購入コードが違います。設定で確かめてください。',expired:'購入コードの期限が切れています。',trial_used:'お試しは、同じ通信環境から1日1回までです。',trial_off:'今はお試しを受け付けていません。',limit:'今日の回数を使い切りました。明日また使えます。',busy:'混み合っています。少し待ってからもう一度押してください。',empty:'答えを書いてから押してください。',origin:'このページからは使えません。'};
+async function aiPost(path,body){const r=await fetch(AI_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({error:'ai'}));if(!r.ok||d.error)throw Object.assign(new Error(d.error||'ai'),{code:d.error||'ai',trial:!!d.trial});return d}
+const daysLeft=u=>{if(!u)return null;const t=new Date(u+'T00:00:00'),n=new Date(today()+'T00:00:00');return Math.round((t-n)/864e5)+1};
+const aiMsg=e=>(e&&e.code==='expired'&&e.trial?'お試し期間が終わりました。購入すると、試験まで続けて使えます。':'')||AI_ERR[e&&e.code]||(e instanceof TypeError?'通信できませんでした。電波のよいところでもう一度押してください。':'うまく採点できませんでした。もう一度押してください。');
 let aiSt={c:'',t:0,txt:''};
 function renderAiSet(force){const box=$('ai-box');if(!box)return;box.hidden=!AI_URL;if(!AI_URL)return;if(!force&&document.activeElement&&document.activeElement.id==='ai-c')return;const c=aiCode(),fresh=aiSt.c===c&&Date.now()-aiSt.t<60000;
-  $('ai-set').innerHTML=`<p class="note">記述の答え合わせで、AIが20点満点で採点してコメントします。購入コードを入れると使えます。</p>
-    <label>購入コード<input id="ai-c" value="${esc(c)}" placeholder="例：ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters"></label>
+  $('ai-set').innerHTML=`<p class="note">記述の答え合わせで、AIが20点満点で採点してコメントします。</p>
+    ${c?'':'<button class="btn primary" data-ai-trial>1週間ためす（無料・カード登録なし）</button><p class="note" style="margin:0">7日間、1日5回までAI採点を使えます。</p>'}
+    <label>購入コード${c?'':'（買った方）'}<input id="ai-c" value="${esc(c)}" placeholder="例：ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters"></label>
     <p class="note" id="ai-st">${c?(fresh?esc(aiSt.txt):'確かめています…'):''}</p>
-    <div class="row"><button class="btn primary wide" data-ai-save>保存</button>${BUY_URL?`<a class="btn wide" href="${esc(BUY_URL)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">購入する</a>`:''}</div>
+    <div class="row"><button class="btn${c?' primary':''} wide" data-ai-save>保存</button>${BUY_URL?`<a class="btn wide" href="${esc(BUY_URL)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">購入する</a>`:''}</div>
     ${BUY_URL?'<p class="note" style="margin:0"><a href="tokusho.html" target="_blank" rel="noopener" style="color:var(--muted)">特定商取引法に基づく表記</a></p>':''}`;
   if(c&&!fresh){aiSt={c,t:Date.now(),txt:'確かめています…'};const show=t=>{aiSt.txt=t;const el=$('ai-st');if(el)el.textContent=t};
-    aiPost('/status',{code:c}).then(d=>show(`使えます。今日の残り ${d.left}回／${d.limit}回${d.until?'（'+d.until.replace(/-/g,'/')+'まで）':''}`),e=>show(aiMsg(e)))}}
+    aiPost('/status',{code:c}).then(d=>show(d.trial?`お試し中：あと${daysLeft(d.until)}日。今日の残り ${d.left}回／${d.limit}回`:`使えます。今日の残り ${d.left}回／${d.limit}回${d.until?'（'+d.until.replace(/-/g,'/')+'まで）':''}`),e=>show(aiMsg(e)))}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ai-trial]');if(!b)return;b.disabled=true;b.textContent='準備しています…';
+  aiPost('/trial',{}).then(d=>{aiSetCode(d.code);aiSt.t=0;toast('お試しを始めました。記述の答え合わせで「AIで採点する」を押してください');renderAiSet(true)},er=>{b.disabled=false;b.textContent='1週間ためす（無料・カード登録なし）';toast(aiMsg(er))})});
 document.addEventListener('click',e=>{if(!e.target.closest('[data-ai-save]'))return;const c=$('ai-c').value.trim().toUpperCase();aiSetCode(c);toast(c?'購入コードを保存しました':'購入コードを消しました');aiSt.t=0;document.activeElement.blur();renderAiSet(true)});
 (()=>{try{const u=new URL(location.href),c=u.searchParams.get('code');if(c){aiSetCode(c.trim().toUpperCase());u.searchParams.delete('code');history.replaceState(null,'',u.pathname+u.search+u.hash);setTimeout(()=>toast('購入コードを入れました。記述の答え合わせでAI採点が使えます'),800)}}catch(e){}})();
 
@@ -792,7 +796,7 @@ function wPlay(w,typed,shown){
     h+=`<div><div class="meta">あなたの答え（${jlen(typed)}字）</div><div class="body">${esc(typed)||'（未記入）'}</div></div>
     <div><div class="meta">模範解答（${jlen(w.model)}字）</div><div class="model">${esc(w.model)}</div></div>
     ${w.kws.length?`<div><div class="meta">キーワード（${hit.length}/${w.kws.length}）</div><div class="kwl">${w.kws.map(k=>`<span class="${hit.includes(k)?'hit':'miss'}">${hit.includes(k)?'✓':'✗'} ${esc(k)}</span>`).join('')}</div></div>`:''}
-    ${AI_URL?(aiCode()?'<button class="btn" data-ws-ai>AIで採点する</button><div id="w-ai"></div>':'<p class="note">設定で購入コードを入れると、AIが採点します。</p>'):''}
+    ${AI_URL?(aiCode()?'<button class="btn" data-ws-ai>AIで採点する</button><div id="w-ai"></div>':'<p class="note">設定で「1週間ためす」を押すか購入コードを入れると、AIが採点します。</p>'):''}
     <label>自己採点（20点満点。キーワードからの目安は${sug}点）<input id="w-sc" type="number" inputmode="numeric" min="0" max="20" value="${sug}"></label>
     ${r?`<p class="note">これまでの最高 ${r.best}点・前回 ${r.last}点</p>`:''}
     <div class="row"><button class="btn wide" data-ws-again>もう一度書く</button><button class="btn primary wide" data-ws-save>点数を記録</button></div>${wExpHtml(w)}`}
@@ -805,7 +809,7 @@ function wPlay(w,typed,shown){
     else if('wsAgain' in b.dataset)wPlay(w,'',false);
     else if('wsAi' in b.dataset){const out=sh.querySelector('#w-ai');b.disabled=true;b.textContent='採点しています…';
       aiPost('/grade',{code:aiCode(),subject:w.subject,question:w.text,model:w.model,kws:w.kws,answer:typed}).then(d=>{aiRes=d;b.remove();
-        out.innerHTML=`<div class="ai"><div><span class="sc">${d.score}</span> 点 <span class="meta">AI採点（今日の残り ${d.left}回）</span></div>${d.good?`<div><b>よかった点</b>　${esc(d.good)}</div>`:''}${d.missing?`<div><b>足りない点</b>　${esc(d.missing)}</div>`:''}${d.tip?`<div class="meta">${esc(d.tip)}</div>`:''}<div class="meta">AIの採点は目安です。</div></div>`;
+        out.innerHTML=`<div class="ai"><div><span class="sc">${d.score}</span> 点 <span class="meta">AI採点（今日の残り ${d.left}回${d.trial?`・お試しあと${daysLeft(d.until)}日`:''}）</span></div>${d.good?`<div><b>よかった点</b>　${esc(d.good)}</div>`:''}${d.missing?`<div><b>足りない点</b>　${esc(d.missing)}</div>`:''}${d.tip?`<div class="meta">${esc(d.tip)}</div>`:''}<div class="meta">AIの採点は目安です。</div></div>`;
         sh.querySelector('#w-sc').value=d.score},er=>{b.disabled=false;b.textContent='AIで採点する';out.innerHTML=`<p class="note" style="color:var(--ng)">${esc(aiMsg(er))}</p>`})}
     else if('wsSave' in b.dataset){const sc=Math.max(0,Math.min(20,Math.round(+sh.querySelector('#w-sc').value||0))),r=wRes(w.id)||{id:'wr_'+w.id,kind:'wr',best:0};put({...r,best:Math.max(r.best||0,sc),last:sc,ans:typed,d:today(),...(aiRes?{ai:{score:aiRes.score,good:aiRes.good,missing:aiRes.missing,tip:aiRes.tip}}:{})});toast(sc+'点を記録しました');closeSheet()}}}
 function wForm(w){const n=!w;w=w||{id:'w_'+uid(),kind:'w',subject:'行政法',text:'',model:'',kws:[]};

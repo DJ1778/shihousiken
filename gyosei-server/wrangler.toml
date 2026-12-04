@@ -13,3 +13,6 @@ MODEL = "claude-haiku-5-5"
 DAILY_LIMIT = "20"
 VALID_UNTIL = "2027-11-30"
 APP_URL = "https://dj1778.github.io/shihousiken/gyosei/"
+TRIAL_DAYS = "7"     # 無料お試しの日数
+TRIAL_LIMIT = "5"    # お試しの1日の回数
+TRIAL_OFF = "0"      # 1 にするとお試しを止める

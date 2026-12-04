@@ -18,6 +18,7 @@ export default {
     try {
       if (url.pathname === '/grade' && req.method === 'POST') return await grade(req, env, cors);
       if (url.pathname === '/status' && req.method === 'POST') return await status(req, env, cors);
+      if (url.pathname === '/trial' && req.method === 'POST') return await trial(req, env, cors);
       if (url.pathname === '/claim' && req.method === 'GET') return await claim(url, env);
       if (url.pathname === '/admin/new' && req.method === 'POST') return await adminNew(req, env);
       if (url.pathname === '/admin/off' && req.method === 'POST') return await adminOff(req, env);
@@ -68,9 +69,9 @@ async function status(req, env, cors) {
   const { code } = await req.json().catch(() => ({}));
   const lic = await getLicense(env, code);
   if (!lic) return json({ error: 'bad_code' }, 403, cors);
-  if (lic.expired) return json({ error: 'expired', until: lic.until }, 403, cors);
+  if (lic.expired) return json({ error: 'expired', until: lic.until, trial: !!lic.trial }, 403, cors);
   const lim = limitOf(lic, env);
-  return json({ ok: true, left: Math.max(0, lim - await usedToday(env, lic.c)), limit: lim, until: lic.until || null }, 200, cors);
+  return json({ ok: true, left: Math.max(0, lim - await usedToday(env, lic.c)), limit: lim, until: lic.until || null, trial: !!lic.trial }, 200, cors);
 }
 
 /* ---------- 採点 ---------- */
@@ -81,7 +82,7 @@ async function grade(req, env, cors) {
   if (!b) return json({ error: 'bad_request' }, 400, cors);
   const lic = await getLicense(env, b.code);
   if (!lic) return json({ error: 'bad_code' }, 403, cors);
-  if (lic.expired) return json({ error: 'expired', until: lic.until }, 403, cors);
+  if (lic.expired) return json({ error: 'expired', until: lic.until, trial: !!lic.trial }, 403, cors);
   const lim = limitOf(lic, env), used = await usedToday(env, lic.c);
   if (used >= lim) return json({ error: 'limit', limit: lim }, 429, cors);
 
@@ -125,9 +126,25 @@ async function grade(req, env, cors) {
 
   return json({
     score, good: cut(out.good, 120), missing: cut(out.missing, 160), tip: cut(out.tip, 120),
-    left: Math.max(0, lim - used - 1),
+    left: Math.max(0, lim - used - 1), trial: !!lic.trial, until: lic.until || null,
     usage: d.usage ? { in: d.usage.input_tokens, out: d.usage.output_tokens } : undefined,
   }, 200, cors);
+}
+
+/* ---------- 1週間の無料お試し（カード不要） ---------- */
+// 同じ通信元（IPアドレス）からは1日1回まで。1日 TRIAL_LIMIT 回、TRIAL_DAYS 日間使える。
+async function trial(req, env, cors) {
+  if (!originOk(req, env)) return json({ error: 'origin' }, 403, cors);
+  if (env.TRIAL_OFF === '1') return json({ error: 'trial_off' }, 403, cors);
+  const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+  const ipKey = 'trial:' + ip + ':' + jstDay();
+  if (await env.LIC.get(ipKey)) return json({ error: 'trial_used' }, 429, cors);
+  const days = Number(env.TRIAL_DAYS || 7), lim = Number(env.TRIAL_LIMIT || 5);
+  const until = new Date(Date.now() + 9 * 3600e3 + (days - 1) * 86400e3).toISOString().slice(0, 10);
+  const code = newCode();
+  await env.LIC.put('code:' + normCode(code), JSON.stringify({ t: Date.now(), until, limit: lim, trial: true, via: 'trial' }), { expirationTtl: (days + 30) * 86400 });
+  await env.LIC.put(ipKey, '1', { expirationTtl: 60 * 60 * 48 });
+  return json({ code, until, limit: lim }, 200, cors);
 }
 
 /* ---------- Stripe で買った人にコードを出す ---------- */

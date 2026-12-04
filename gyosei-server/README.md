@@ -50,6 +50,11 @@ curl -X POST https://gyosei-ai.xxxx.workers.dev/admin/off \
   -d '{"code":"ABCD-EFGH-JKLM"}'
 ```
 
+## 無料お試し
+
+アプリの設定に「1週間ためす（無料）」が出ます。カード登録なしで、7日間・1日5回まで使えます。
+同じ通信元からは1日1回まで。止めたいときは `wrangler.toml` の `TRIAL_OFF = "1"` にして `npx wrangler deploy`。
+
 ## 無料プランの目安
 
 Cloudflare の無料プランは KV の書き込みが1日1,000回まで（採点1回で1回書き込み）。
