@@ -1387,7 +1387,7 @@ function cForm(c,keep){
       const v=r&&r.x;if(!v){toast('うまく作れませんでした。もう一度押してください');return}
       if(v.facts)q('#fc-f').value=v.facts;if(v.issue)q('#fc-q').value=v.issue;toast('入れました。確認して保存してください')};
     let cid=editing?c.id:null;
-    const save=silent=>{const t=q('#fc-t').value.trim(),b=fromRich(ed),k=q('#fc-k').value;if(!t||!b){if(!silent)toast(`${CT[k].front}と${CT[k].back}を入力してください`);return null}
+    const save=silent=>{const t=q('#fc-t').value.trim(),b=fromRich(ed),k=q('#fc-k').value;if(!t){if(!silent)toast(`${CT[k].front}を入力してください`);return null}
       if(!cid)cid='c_'+uid();
       const hr=k==='hanrei',out={...(items.get(cid)||(editing?c:{})),id:cid,kind:'c',ctype:k,use:q('#fc-u').value,subject:q('#fc-s').value,title:t,body:b,
         article:(hr?q('#fc-r2'):q('#fc-r')).value.trim(),issue:hr?q('#fc-i').value.trim():k==='ronsho'?q('#fc-q').value.trim():'',facts:hr||k==='ronsho'?q('#fc-f').value.trim():'',tags:q('#fc-g').value.trim()};
@@ -1415,7 +1415,7 @@ function cForm(c,keep){
     s.addEventListener('input',hRec);try{new MutationObserver(hRec).observe(ed,{childList:true,subtree:true,characterData:true,attributes:true})}catch(e){}
     const fx=q('#fx');if(fx)fx.onclick=closeSheet;
     const fn=q('#fn');if(fn)fn.onclick=()=>{const k=save();if(k){sheetFlush=null;toast('保存しました。もう一枚どうぞ');cForm(null,k)}};
-    q('#fs').onclick=()=>{const ok=save(true);sheetFlush=null;closeSheet();if(ok)toast('保存しました')};
+    q('#fs').onclick=()=>{if(!q('#fc-t').value.trim()&&fromRich(ed)){toast(`${CT[q('#fc-k').value].front}を入力してください`);q('#fc-t').focus();return}const ok=save(true);sheetFlush=null;closeSheet();if(ok)toast('保存しました')};
   });
 }
 function cPickIds(){const subj=$('c-subj').value,scope=$('c-scope').value,ty=$('c-type').value,us=$('c-use').value;const pred=x=>cMatch(x,ty,us);
