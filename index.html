@@ -375,6 +375,7 @@ details.info .tbl+.note{margin-bottom:12px}
 .hp-ai .sc{font-family:var(--f-num);font-size:1.6rem;font-weight:700;color:var(--accent)}
 .grades.three .sug{outline:3px solid var(--accent);outline-offset:2px}
 .hp-a{white-space:pre-wrap}
+.cpr input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;margin:3px 0 0;accent-color:var(--accent)}.cpr .row>div{flex:1}
 .rspk{background:var(--bg);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .cview{cursor:pointer}
 .csearch input{width:100%;font-size:1rem;padding:10px 12px 10px 36px;border-radius:10px;border:1px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px center;color:var(--ink)}
@@ -578,7 +579,7 @@ nav.tabs{background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-ba
   <!-- 論証 -->
   <section id="v-ronsho" class="view" hidden>
     <div class="panel">
-      <div class="spread"><h2>暗記カード</h2><div class="row" style="gap:6px"><button class="btn" data-import="c">取り込み</button><button class="btn" id="c-add">＋ カード</button></div></div>
+      <div class="spread"><h2>暗記カード</h2><div class="row" style="gap:6px"><button class="btn" data-cphoto hidden>📷 写真</button><button class="btn" data-import="c">取り込み</button><button class="btn" id="c-add">＋ カード</button></div></div>
       <div class="csearch"><input type="search" id="c-top-q" placeholder="カードを検索（例：既判力　信義則）" aria-label="カードを検索" enterkeyhint="search"></div>
       <div id="c-top-res" hidden></div>
       <div class="stats" id="c-stats"></div>
@@ -1478,7 +1479,7 @@ function renderCList(){
     <div class="row" style="gap:8px">${c.article?`<span class="meta">${esc(c.article)}</span>`:''}<span class="meta">キーワード ${kwCount(c.body)}</span><span class="meta">見た ${+c.seen||0}回</span>${tagsHtml(c)}</div></div>
     ${actsHtml(c)}</div>`).join('')+moreBtn('c',xs.length):'<div class="empty">条件に合うカードはありません。</div>');
 }
-function renderRonsho(){renderCTop();renderCaseBtn();
+function renderRonsho(){{const cb=document.querySelector('[data-cphoto]');if(cb)cb.hidden=!inClaude}renderCTop();renderCaseBtn();
   const cs=list('c'),due=cs.filter(isDue).length,solid=cs.filter(c=>level(c)===3).length;
   $('c-stats').innerHTML=`<div class="stat"><b>${due}</b><span>今日の復習</span></div><div class="stat"><b>${cs.length}</b><span>登録カード</span></div><div class="stat"><b>${solid}</b><span>定着（3週以上）</span></div>`;
   $('c-breakdown').textContent=Object.entries(CT).map(([k,v])=>`${v.l} ${cs.filter(c=>ctOf(c)===k).length}`).join('・');
@@ -1900,6 +1901,34 @@ function mkTray(box,{max,goLabel,onGo}){const fs=[];const urls=[];
     box.querySelectorAll('[data-trx]').forEach(b=>b.onclick=()=>{fs.splice(+b.dataset.trx,1);draw()});
     const g=box.querySelector('[data-tr="go"]');if(g)g.onclick=()=>{const list=fs.slice();fs.length=0;draw();onGo(list)}};
   draw()}
+/* ---------- 暗記カード：写真から作る（AIがページを読んでカードにする） ---------- */
+document.addEventListener('click',e=>{if(!e.target.closest('[data-cphoto]'))return;openSheet(`<h2>写真からカードを作る</h2><p class="note">論証集・テキスト・ノートのページを撮ってください。AIが読み取って、論証・判例・定義などのカードにします（20枚まで）。保存する前に中身を確かめられます。</p><div id="cp-tray2"></div><button class="btn" data-sheet-close>やめる</button>`,sh=>mkTray(sh.querySelector('#cp-tray2'),{max:20,goLabel:'カードにする',onGo:fs=>cardPhotoRun(fs)}))});
+async function cardPhotoRun(fs){fs=fs.slice(0,20);if(!fs.length)return;
+  const sample=await sampleP,caps=sample?await sample.limits().catch(()=>null):null;if(!sample||!caps||!caps.images){toast('ここでは写真を読み込めません');return}
+  const res=[];let done=0,stop=false;
+  const draw=msg=>openSheet(`<h2>写真からカードを作る</h2><p class="note">${msg}</p>
+    <div class="list">${res.map((c,j)=>`<label class="item cpr"><div class="row" style="gap:8px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" data-cp="${j}"${c.ok?' checked':''} aria-label="保存する" style="margin-top:4px"><div style="min-width:0"><div class="row" style="gap:6px"><span class="chip t">${esc(CT[c.ctype].l)}</span><span class="chip">${esc(SL(c.subject))}</span><b>${esc(c.title)}</b></div><div class="meta">${esc(stripC(c.body).replace(/[【】]/g,'').slice(0,90))}${c.body.length>90?'…':''}</div></div></div></label>`).join('')}</div>
+    ${done===fs.length||stop?(res.length?`<p class="note">保存したいカードにチェックを入れて「保存」を押してください。保存したあと、ふつうのカードと同じように直せます。</p><div class="row"><button class="btn wide" data-sheet-close>やめる</button><button class="btn primary wide" id="cp-s">${res.filter(c=>c.ok).length}枚を保存</button></div>`:'<p class="note">カードにできる内容が見つかりませんでした。文字がはっきり写るように撮り直してください。</p><button class="btn" data-sheet-close>閉じる</button>'):'<button class="btn" id="cp-x">ここで止める</button>'}`,sh=>{
+      const x=sh.querySelector('#cp-x');if(x)x.onclick=()=>{stop=true;x.disabled=true;x.textContent='止めています…'};
+      const sv=sh.querySelector('#cp-s');
+      sh.querySelectorAll('[data-cp]').forEach(c=>c.onchange=()=>{res[+c.dataset.cp].ok=c.checked;if(sv)sv.textContent=res.filter(r=>r.ok).length+'枚を保存'});
+      if(sv)sv.onclick=async()=>{const pick=res.filter(r=>r.ok);if(!pick.length){toast('保存するカードを選んでください');return}sv.disabled=true;
+        for(const c of pick){const {ok,...card}=c;await put(card)}closeSheet();toast(pick.length+'枚のカードを作りました')}});
+  draw(`0 / ${fs.length}枚 読み取っています…（3枚ずつ同時に。3枚で20〜40秒ほど）`);
+  const one=async f=>{let r=[];try{const img=await shrink(f);r=await sample.json(`司法試験の受験生の勉強用の写真です（論証集・テキスト・ノート・判例集など）。写真の内容から、暗記カードを作ってください。
+JSONの配列だけを返す：[{"type":"論証 か 判例 か 定義 か 一問一答","subject":"憲法・行政法・民法・商法・民訴・刑法・刑訴・選択 のどれか","title":"表面","body":"裏面","src":"条文・判例の出典（あれば。なければ空文字）"}]
+- 論証：title＝論点名（「〜か」の形）、body＝論証（問題提起→規範→理由）。
+- 判例：title＝事件名、body＝規範・判旨、src＝裁判所・年月日（例：最大判昭50.4.30）。
+- 定義：title＝用語・制度、body＝定義・要件（要件は①②…で）。
+- 一問一答：title＝短い問い、body＝短い答え。
+- body の中のキーワード（規範の核心の語句）は【】で囲む。
+- 写真に書いてあることだけを使い、文はできるだけそのまま写す。写真にないことを足さない。読めない部分は［判読不能］。
+- 1つの論点・判例・用語につき1枚。写真の途中で切れている論点は作らない。最大15枚。カードにできる内容がなければ []。`,{images:[img],modelTier:'default',cache:false})}catch(er){r=[]}
+    return (Array.isArray(r)?r:[]).filter(x=>x&&x.title&&x.body).slice(0,15).map(x=>{const ct=CT_BY_LABEL[String(x.type||'').trim()]||'ronsho';
+      return {ok:true,id:'c_'+uid(),kind:'c',ctype:ct,use:ct==='qa'?'tanto':ct==='ronsho'?'ronbun':'both',subject:normSubj(x.subject),title:String(x.title).trim(),body:String(x.body).trim(),article:String(x.src||'').trim(),issue:'',facts:'',tags:'写真'}})};
+  for(let j=0;j<fs.length&&!stop;j+=3){const part=await Promise.all(fs.slice(j,j+3).map(one));part.forEach(a=>a.forEach(c=>{if(res.some(r=>r.title===c.title))c.ok=false;res.push(c)}));done=Math.min(fs.length,j+3);
+    if($('scrim').hidden){stop=true;break}draw(`${done} / ${fs.length}枚 読み取りました（カード${res.length}枚）${done<fs.length&&!stop?'…':''}`)}
+  if(stop&&!$('scrim').hidden){done=fs.length;draw(`止めました（カード${res.length}枚）`)}}
 /* ---------- 百選：写真をまとめて読み込む（1枚ずつAIが番号を読み取って、その番号のメモに入れる） ---------- */
 async function hsBulkRun(fs){fs=fs.slice(0,30);if(!fs.length)return;
   const k=hsKey(),sample=await sampleP,caps=sample?await sample.limits().catch(()=>null):null;if(!sample||!caps||!caps.images){toast('ここでは写真を読み込めません');return}
@@ -2404,10 +2433,12 @@ function importSheet(type){
   openSheet(`<h2>${{q:'短答の問題を取り込む',c:'暗記カードを取り込む',json:'バックアップから復元'}[type]}</h2>
    <p class="note">${help}</p>
    ${type==='c'&&RS_PACKS?`<div class="rspk"><b>送ってくれた論証集</b><div class="row" style="gap:8px;flex-wrap:wrap">${RS_PACKS.map((pk,i)=>{const h=rsPackHave(pk);return `<button class="btn${h<pk.c.length?' primary':''}" data-rspk="${i}">${pk.l||pk.s} ${pk.c.length}枚${h===pk.c.length?'（取り込み済み）':h?`（${h}枚あり）`:''}</button>`}).join('')}</div><p class="meta">押すだけで取り込めます。もう一度押すと最新の内容で上書きします。</p></div>`:''}
+   ${type==='c'&&inClaude?`<div class="rspk"><b>写真から作る</b><p class="note" style="margin:0">論証集・テキスト・ノートのページを撮ると、AIが読み取ってカードにします（20枚まで）。</p><div id="cp-tray"></div></div>`:''}
    <label class="f">ここに貼り付け<textarea id="im-t" style="min-height:150px" placeholder="${esc(ph)}"></textarea></label>
    <label class="f">またはファイルを選ぶ<input type="file" id="im-f" accept=".csv,.tsv,.txt,.json,text/plain,text/csv,application/json"></label>
    <p class="note" id="im-pv">貼り付けると件数を確認できます。</p>
    <div class="row"><button class="btn wide" id="fx">キャンセル</button><button class="btn primary wide" id="fs" disabled>取り込む</button></div>`,sh=>{
+    {const ct=sh.querySelector('#cp-tray');if(ct)mkTray(ct,{max:20,goLabel:'カードにする',onGo:fs=>cardPhotoRun(fs)})}
     const ta=sh.querySelector('#im-t'),pv=sh.querySelector('#im-pv'),go=sh.querySelector('#fs');let res={out:[],bad:0};
     const check=()=>{res=parseImport(/^\s*[\[{]/.test(ta.value)?'json':type,ta.value);go.disabled=!res.out.length;
       pv.textContent=!ta.value.trim()?'貼り付けると件数を確認できます。':res.bad<0?'データの形式が正しくありません。バックアップの文字を最初から最後までコピーしたか確認してください。':`${res.out.length}件を読み取りました${res.bad?`（${res.bad}行は形式が合わず飛ばします）`:''}`};
