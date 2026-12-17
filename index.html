@@ -916,7 +916,7 @@ function put(item){
   items.set(item.id,item);render();schedSnap();
   if(mode==='cloud'){
     const {id,...rest}=item;const body=JSON.parse(JSON.stringify(rest));
-    const p=(chains[id]||Promise.resolve()).then(()=>col.doc(id).set(body)).catch(e=>{toast(e&&e.code==='quota_exceeded'?'保存容量の上限です。古い記録を削除してください':'保存に失敗しました。通信状態を確認してください')});
+    const p=(chains[id]||Promise.resolve()).then(()=>col.doc(id).set(body)).catch(e=>e&&e.code==='quota_exceeded'?Promise.reject(e):new Promise(r=>setTimeout(r,1500+Math.random()*1500)).then(()=>col.doc(id).set(body))).catch(e=>{toast(e&&e.code==='quota_exceeded'?'保存容量の上限です。古い記録を削除してください':'保存に失敗しました。通信状態を確認してください')});
     chains[id]=p;return p;
   }
   saveLocal();return Promise.resolve();
@@ -1841,7 +1841,7 @@ async function fixDupCards(){
     putK(n,'fixdup');fixed.push({from:t,to:T(n)});curTitles.set(t,curTitles.get(t)-1);curTitles.set(T(n),(curTitles.get(T(n))||0)+1)}
   return {fixed,unknown}}
 setTimeout(function chk(){if(!(mode==='cloud'||mode==='local')||!items.size){setTimeout(chk,2000);return}
-  if(ui.fixDup1)return;fixDupCards().then(r=>{ui.fixDup1=1;saveUi();if(!r||(!r.fixed.length&&!r.unknown.length))return;
+  return;/* 一度きりの修理は終了（追加したカードの論点名を書きかえてしまうため止めた） */fixDupCards().then(r=>{ui.fixDup1=1;saveUi();if(!r||(!r.fixed.length&&!r.unknown.length))return;
     openSheet(`<h2>カードを元に戻しました</h2><p class="note">前の版の不具合で、カードを続けて編集すると、先に編集したカードの論点名（と事案・問題提起・条文・タグ）が、あとのカードのもので上書きされていました。本文は無事です。ごめんなさい。直したうえで、上書きされたカードを元に戻しました。</p>
       ${r.fixed.length?`<p><b>元に戻したカード（${r.fixed.length}枚）</b></p><ul class="tl">${r.fixed.map(f=>`<li>「${esc(f.from)}」→「${esc(f.to)}」</li>`).join('')}</ul>`:''}
       ${r.unknown.length?`<p><b>元の内容が見つからなかったカード（${r.unknown.length}枚）</b></p><p class="note">次のカードは、ほかのカードと同じ内容になっています。中身を確認して、直してください。</p><ul class="tl">${r.unknown.map(c=>`<li>${esc(stripC(c.title))}</li>`).join('')}</ul>`:''}
