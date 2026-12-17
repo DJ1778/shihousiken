@@ -1225,12 +1225,14 @@ document.addEventListener('keydown',e=>{
 /* ---------- 一覧の絞り込み ---------- */
 const LF={q:{q:'',subj:'',f:'all',limit:60},c:{q:'',subj:'',f:'all',t:'',limit:60}};
 const FILTERS=[['all','すべて'],['due','今日'],['flag','苦手★'],['wrong','前回×'],['new','未学習']];
+// 検索語のうち科目名（民法・民訴・会社法など）は、本文の語ではなく科目の絞り込みとして使う
+function qSubj(q){const w=String(q||'').split(/[\s　]+/).filter(Boolean);let s='';const rest=w.filter(x=>{const k=x.replace(/^[#＃]/,'');const hit=SUBJ.includes(k)?k:ALIAS[k]||(SUBJ.find(y=>SL(y)===k)||'');if(hit&&!s){s=hit;return false}return true});return {s,w:rest}}
 function filtered(kind){
   const f=LF[kind];let xs=list(kind);
   if(f.subj)xs=xs.filter(x=>x.subject===f.subj);
   if(kind==='c'&&f.t)xs=xs.filter(x=>ctOf(x)===f.t);
   if(f.f==='due')xs=xs.filter(isDue);else if(f.f==='flag')xs=xs.filter(x=>x.flag);else if(f.f==='wrong')xs=xs.filter(x=>x.last===false);else if(f.f==='new')xs=xs.filter(isNew);
-  if(f.q){const ws=String(f.q).split(/[\s　]+/).map(w=>nz(w).replace(/[【】]/g,'')).filter(Boolean);xs=xs.filter(x=>{const h=nz([x.text,x.title,x.body,x.explain,x.article,x.tags,SL(x.subject),x.issue,x.facts,x.src,x.sub].join(' ')).replace(/[【】]/g,'');return ws.every(w=>h.includes(w))})}
+  if(f.q){const qs=qSubj(f.q);if(qs.s)xs=xs.filter(x=>x.subject===qs.s);const ws=qs.w.map(w=>nz(w).replace(/[【】]/g,'')).filter(Boolean);if(ws.length)xs=xs.filter(x=>{const h=nz([x.text,x.title,x.body,x.explain,x.article,x.tags,SL(x.subject),x.issue,x.facts,x.src,x.sub].join(' ')).replace(/[【】]/g,'');return ws.every(w=>h.includes(w))})}
   return xs;
 }
 function setupFilters(kind,pre,renderFn){
@@ -1521,11 +1523,11 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;c
 function renderCTop(){
   const box=$('c-top-res'),qv=($('c-top-q')||{}).value||'';if(!box)return;
   if(!qv.trim()){box.hidden=true;box.innerHTML='';return}
-  const ws=qv.split(/[\s　]+/).map(w=>nz(w).replace(/[【】]/g,'')).filter(Boolean);
+  const qs=qSubj(qv),ws=qs.w.map(w=>nz(w).replace(/[【】]/g,'')).filter(Boolean);
   const hay=x=>nz([x.title,x.body,x.article,x.tags,SL(x.subject),x.issue,x.facts,x.src,x.sub].join(' ')).replace(/[【】]/g,'');
-  const sj=($('c-top-s')||{}).value||'';
+  const sj=qs.s||($('c-top-s')||{}).value||'';
   const xs=list('c').filter(x=>{if(sj&&x.subject!==sj)return false;const h=hay(x);return ws.every(w=>h.includes(w))}).sort((a,b)=>{const ta=nz(a.title).includes(ws[0])?0:1,tb=nz(b.title).includes(ws[0])?0:1;return ta-tb});
-  const snip=x=>{const plain=stripC(String(x.body||'')).replace(/[【】]/g,'').replace(/\s+/g,' ');const k=plain.indexOf(qv.trim().split(/[\s　]+/)[0]);const st=Math.max(0,k-20);return (st?'…':'')+plain.slice(st,st+70)+(plain.length>st+70?'…':'')};
+  const snip=x=>{const plain=stripC(String(x.body||'')).replace(/[【】]/g,'').replace(/\s+/g,' ');const k=plain.indexOf(qs.w[0]||'');const st=Math.max(0,k-20);return (st?'…':'')+plain.slice(st,st+70)+(plain.length>st+70?'…':'')};
   box.hidden=false;
   box.innerHTML=`<p class="meta">${xs.length}件見つかりました${xs.length>30?'（上位30件）':''}</p>`+(xs.length?`<div class="list">${xs.slice(0,30).map(x=>`<div class="item"><div class="body cview" data-cview="${esc(x.id)}" role="button" tabindex="0"><div class="row" style="gap:6px"><span class="chip">${esc(SL(x.subject))}</span><span class="chip t">${CT[ctOf(x)].l}</span></div><div style="font-weight:700">${tint(esc(x.title))}</div><div class="meta">${esc(snip(x))}</div></div></div>`).join('')}</div>`:'<div class="empty">見つかりませんでした。言葉を短くするか、別の言い方で試してください。</div>');
 }
