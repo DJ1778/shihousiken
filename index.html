@@ -911,13 +911,19 @@ function undoLast(){const g=UNDO.pop();if(!g){toast('戻せる操作はありま
 setTimeout(()=>{try{const mo=new MutationObserver(()=>renderUndo());['player','scrim'].forEach(id=>mo.observe($(id),{attributes:true,attributeFilter:['hidden']}))}catch(e){}},0);
 const putK=(item,key)=>{UKEY=key;try{return put(item)}finally{UKEY=null}};
 const quiet=fn=>{NOUNDO++;try{return fn()}finally{NOUNDO--}};
+// 保存に失敗したものは、知らせずにあとで自動でやり直す
+const SAVE_PEND=new Set();let savePendT=null,savePendN=0;
+function savePendLater(){if(savePendT)return;const ms=Math.min(60000,3000*Math.pow(2,savePendN++));savePendT=setTimeout(savePendRun,ms)}
+function savePendRun(){savePendT=null;if(mode!=='cloud'||!SAVE_PEND.size){savePendN=0;return}const ids=[...SAVE_PEND];SAVE_PEND.clear();
+  Promise.all(ids.map(id=>{const it=items.get(id);if(!it)return null;const {id:_,...rest}=it;return col.doc(id).set(JSON.parse(JSON.stringify(rest))).catch(()=>{SAVE_PEND.add(id)})})).then(()=>{if(SAVE_PEND.size)savePendLater();else savePendN=0})}
+addEventListener('online',()=>{savePendN=0;savePendRun()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SAVE_PEND.size){savePendN=0;clearTimeout(savePendT);savePendRun()}});
 function put(item){
   if(isEx(item))return Promise.resolve();
   {const prev=items.get(item.id);if(!prev||JSON.stringify(prev)!==JSON.stringify(item))undoRec(item.id,prev,item)}
   items.set(item.id,item);render();schedSnap();
   if(mode==='cloud'){
     const {id,...rest}=item;const body=JSON.parse(JSON.stringify(rest));
-    const p=(chains[id]||Promise.resolve()).then(()=>col.doc(id).set(body)).catch(e=>e&&e.code==='quota_exceeded'?Promise.reject(e):new Promise(r=>setTimeout(r,1500+Math.random()*1500)).then(()=>col.doc(id).set(body))).catch(e=>{toast(e&&e.code==='quota_exceeded'?'保存容量の上限です。古い記録を削除してください':'保存に失敗しました。通信状態を確認してください')});
+    const p=(chains[id]||Promise.resolve()).then(()=>col.doc(id).set(body)).then(()=>SAVE_PEND.delete(id)).catch(e=>{if(e&&e.code==='quota_exceeded'){toast('保存容量の上限です。古い記録を削除してください');return}SAVE_PEND.add(id);savePendLater()});
     chains[id]=p;return p;
   }
   saveLocal();return Promise.resolve();
