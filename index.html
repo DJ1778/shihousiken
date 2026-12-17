@@ -378,7 +378,8 @@ details.info .tbl+.note{margin-bottom:12px}
 .cpr input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;margin:3px 0 0;accent-color:var(--accent)}.cpr .row>div{flex:1}
 .rspk{background:var(--bg);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .cview{cursor:pointer}
-.csearch input{width:100%;font-size:1rem;padding:10px 12px 10px 36px;border-radius:10px;border:1px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px center;color:var(--ink)}
+.csearch{display:flex;gap:8px;align-items:center}.csearch select{flex:0 0 auto;width:auto;max-width:34%;padding:10px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:.95rem}
+.csearch input{min-width:0;flex:1;width:100%;font-size:1rem;padding:10px 12px 10px 36px;border-radius:10px;border:1px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px center;color:var(--ink)}
 #c-top-res{display:flex;flex-direction:column;gap:6px}.cview:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
 .cv-body{white-space:pre-wrap;line-height:1.85}
 .p-sub2 ul{margin:0;padding-left:1.2em;white-space:normal}.p-sub2 li{margin:2px 0}
@@ -588,7 +589,7 @@ nav.tabs{background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-ba
   <section id="v-ronsho" class="view" hidden>
     <div class="panel">
       <div class="spread"><h2>暗記カード</h2><div class="row" style="gap:6px"><button class="btn" data-cphoto hidden>📷 写真</button><button class="btn" data-import="c">取り込み</button><button class="btn" id="c-add">＋ カード</button></div></div>
-      <div class="csearch"><input type="search" id="c-top-q" placeholder="カードを検索（例：既判力　信義則）" aria-label="カードを検索" enterkeyhint="search"></div>
+      <div class="csearch"><input type="search" id="c-top-q" placeholder="カードを検索（例：既判力　信義則）" aria-label="カードを検索" enterkeyhint="search"><select id="c-top-s" aria-label="検索する科目"></select></div>
       <div id="c-top-res" hidden></div>
       <div class="stats" id="c-stats"></div>
       <p class="note gone" id="c-breakdown"></p>
@@ -1522,12 +1523,14 @@ function renderCTop(){
   if(!qv.trim()){box.hidden=true;box.innerHTML='';return}
   const ws=qv.split(/[\s　]+/).map(w=>nz(w).replace(/[【】]/g,'')).filter(Boolean);
   const hay=x=>nz([x.title,x.body,x.article,x.tags,SL(x.subject),x.issue,x.facts,x.src,x.sub].join(' ')).replace(/[【】]/g,'');
-  const xs=list('c').filter(x=>{const h=hay(x);return ws.every(w=>h.includes(w))}).sort((a,b)=>{const ta=nz(a.title).includes(ws[0])?0:1,tb=nz(b.title).includes(ws[0])?0:1;return ta-tb});
+  const sj=($('c-top-s')||{}).value||'';
+  const xs=list('c').filter(x=>{if(sj&&x.subject!==sj)return false;const h=hay(x);return ws.every(w=>h.includes(w))}).sort((a,b)=>{const ta=nz(a.title).includes(ws[0])?0:1,tb=nz(b.title).includes(ws[0])?0:1;return ta-tb});
   const snip=x=>{const plain=stripC(String(x.body||'')).replace(/[【】]/g,'').replace(/\s+/g,' ');const k=plain.indexOf(qv.trim().split(/[\s　]+/)[0]);const st=Math.max(0,k-20);return (st?'…':'')+plain.slice(st,st+70)+(plain.length>st+70?'…':'')};
   box.hidden=false;
   box.innerHTML=`<p class="meta">${xs.length}件見つかりました${xs.length>30?'（上位30件）':''}</p>`+(xs.length?`<div class="list">${xs.slice(0,30).map(x=>`<div class="item"><div class="body cview" data-cview="${esc(x.id)}" role="button" tabindex="0"><div class="row" style="gap:6px"><span class="chip">${esc(SL(x.subject))}</span><span class="chip t">${CT[ctOf(x)].l}</span></div><div style="font-weight:700">${tint(esc(x.title))}</div><div class="meta">${esc(snip(x))}</div></div></div>`).join('')}</div>`:'<div class="empty">見つかりませんでした。言葉を短くするか、別の言い方で試してください。</div>');
 }
 document.addEventListener('input',e=>{if(e.target.id==='c-top-q')renderCTop()});
+{const ts=$('c-top-s');if(ts){subjOptions(ts,'全科目');ts.value=ui.cTopS||'';ts.onchange=()=>{ui.cTopS=ts.value;saveUi();renderCTop()}}}
 function renderCList(){
   // 直近で使った（復習した・編集した）カードを上に。使っていないものは次の復習日順
   const used=x=>x.lu||(x.hist&&x.hist.length?Date.parse(x.hist[x.hist.length-1].d+'T12:00:00')||0:0);
